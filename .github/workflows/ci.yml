@@ -33,10 +33,11 @@ jobs:
         QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
-      - name: Install make and uv
+      - name: Install make, git and uv
         run: |
           apt-get update
-          apt-get install -y make
+          apt-get install -y make git
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           pip install --break-system-packages uv
       - run: uv sync
       - run: make geo
