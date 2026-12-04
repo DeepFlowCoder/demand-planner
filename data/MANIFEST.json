@@ -1,0 +1,167 @@
+{
+  "end": "2026-11-30",
+  "fictitious": "Sales, inventory and stores are synthetic. Geography and census are INEGI data.",
+  "files": {
+    "generated/cuts.csv": {
+      "columns": [
+        "cutoff",
+        "horizon",
+        "target_date"
+      ],
+      "content_sha256": "836e42ad258bc8139a4a5283eb3f0fb58bf7060a44a74b2f3e95e86e284154d0",
+      "rows": 182
+    },
+    "generated/daily.parquet": {
+      "columns": [
+        "store_id",
+        "product_id",
+        "date",
+        "units_sold",
+        "stockout",
+        "on_hand_eod",
+        "waste_units",
+        "received_units",
+        "ordered_units"
+      ],
+      "content_sha256": "29443b5eca9a59d7fd3046b445a73334aa3e5a3aee9b357fd8b1053201bb2f20",
+      "rows": 6706233
+    },
+    "generated/products.csv": {
+      "columns": [
+        "product_id",
+        "category",
+        "name",
+        "supplier_id",
+        "case_size",
+        "shelf_life_days",
+        "unit_cost",
+        "unit_price",
+        "shelf_capacity_units"
+      ],
+      "content_sha256": "5bf26a039f0f94581ce748e247d63e2566b4d3c9a85cfc0305962640662da45b",
+      "rows": 81
+    },
+    "generated/stores.csv": {
+      "columns": [
+        "store_id",
+        "store_name",
+        "alcaldia",
+        "opened",
+        "cvegeo_manzana",
+        "x",
+        "y",
+        "area_km2",
+        "pobtot",
+        "tvivhab",
+        "p_15ymas",
+        "graproes",
+        "vph_autom",
+        "n_abarrotes",
+        "n_minisuper"
+      ],
+      "content_sha256": "00ce6afd782de1949a516597c5532fded1371c14168556bc9d6ff07f942f06ec",
+      "rows": 100
+    },
+    "generated/suppliers.csv": {
+      "columns": [
+        "supplier_id",
+        "supplier_name",
+        "delivery_days"
+      ],
+      "content_sha256": "ebe81469fb57c1db261fdbf1d9e1a4a30245ba3b8348aa6e41b30a8d0cf3d514",
+      "rows": 5
+    },
+    "truth/calendar_effects.csv": {
+      "columns": [
+        "date",
+        "refrescos",
+        "agua",
+        "botanas",
+        "pan",
+        "lacteos",
+        "abarrotes",
+        "limpieza",
+        "cuidado_personal"
+      ],
+      "content_sha256": "6391c2c04cfd819c6e0ff012fd4765b44679daa2125ee5b3aec16963dab3d81e",
+      "rows": 1065
+    },
+    "truth/demand.parquet": {
+      "columns": [
+        "store_id",
+        "product_id",
+        "date",
+        "true_demand",
+        "true_rate"
+      ],
+      "content_sha256": "83edc580544fe9bb89c92c3e536f9956958a060ba87a49555de1b0c2066ffcb1",
+      "rows": 6706233
+    },
+    "truth/product_rates.csv": {
+      "columns": [
+        "product_id",
+        "base_rate"
+      ],
+      "content_sha256": "ece408819abc54152e003c61eec6e982398c1889a3799bd1a23808e1f3adfb55",
+      "rows": 81
+    },
+    "truth/zone_effects.csv": {
+      "columns": [
+        "store_id",
+        "refrescos",
+        "agua",
+        "botanas",
+        "pan",
+        "lacteos",
+        "abarrotes",
+        "limpieza",
+        "cuidado_personal",
+        "hidden_field",
+        "store_noise"
+      ],
+      "content_sha256": "05b55874286401406b3469001fddc26085188609f473664161875c9976df182c",
+      "rows": 100
+    }
+  },
+  "products": 81,
+  "sales_units": 45083395,
+  "seed": 20261204,
+  "start": "2024-01-01",
+  "stockout_rows": 528861,
+  "stores": 100,
+  "trade_areas_provenance": {
+    "inputs_sha256": {
+      "09_ciudaddemexico.zip": "685b912f5458138a70726cff41aff828473e14264c43289d3b21f86a9df00320",
+      "ageb_mza_urbana_09_cpv2020_csv.zip": "1f5f123b8e9a50991d1847271b5a2bf321e813e924e5bcf958cab612311c765a",
+      "census_ageb.csv": "3bc83307ded30d9d013f8ba03e82e352a2c93f4fa0cd4b394596563bdfe56c09",
+      "census_ageb.csvt": "0c76ef661bf97965fe161946fbdf60a162b40f7bd583bad3c2cdee6c5b9bae32",
+      "competitors.csv": "385ad7e4ec93120a31e8d07dc5ebb99657af1b0e6eb4464612c2db246134c235",
+      "competitors.csvt": "52bac07bd1db83313aa3299501490de3464ea111af285eb480d742ea6525aef7",
+      "denue_09_csv.zip": "91a83d544606f75ae7e2922ca103d8cc5dba20cf8238ec128fd86da8d1fbe07d",
+      "marco/09a.cpg": "7f098dfcf5900e5de7ed0d3d6f280a629e3dd3dd8ac4f475abbe496dc860b806",
+      "marco/09a.dbf": "ba54999301073abb5a606c979350ab163bd03d176bf79e3f66e57810a8df48a7",
+      "marco/09a.prj": "198631fa0ed03cd26b498b11f4d4a640a524c05b2d2da0ffde71f5280f8826e4",
+      "marco/09a.shp": "890ac3e36221ba3ab6608f4dcf02e35376439bcff2aced6ca74935253e0ddc5e",
+      "marco/09a.shx": "9b34cb783c0061f588f041e19b7a16c141f8f90e3daba3037e080b19c25bab8c",
+      "marco/09ent.cpg": "8a7c3091beedbddfaf2aa1f5a9ac078c60543cfe2c41969f923fa8d1abe5e66c",
+      "marco/09ent.dbf": "9341b86c48b28532244b5abbd43a7104008f8ee86a70cab66a4598e1c6c50ebb",
+      "marco/09ent.prj": "bd82a94871124338849a550a4d6750444cd97ca4ff80ac52ae5917e304377dc7",
+      "marco/09ent.shp": "22fb01631239498a94f7895e63b51126864fa451f475cf2f1f7c9297c70963d9",
+      "marco/09ent.shx": "c1573e3df18d7826c6b986946a2be31685d6f858dfcd53ac639b12dc95183f20",
+      "marco/09m.cpg": "7f098dfcf5900e5de7ed0d3d6f280a629e3dd3dd8ac4f475abbe496dc860b806",
+      "marco/09m.dbf": "78992885f6143e095400e9a423554ceb0ea894ad34046e5702dd473a4b9d58ce",
+      "marco/09m.prj": "198631fa0ed03cd26b498b11f4d4a640a524c05b2d2da0ffde71f5280f8826e4",
+      "marco/09m.shp": "ebc5957e7b941dfad4ba73695340efa5bcaf6710fb19e47afe6034cdd8e5d0ab",
+      "marco/09m.shx": "8d8d7e152ed7ee32f10264581dabcfd4b0841b4fdb2088e03180573f20f3e9ed",
+      "marco/09mun.cpg": "8a7c3091beedbddfaf2aa1f5a9ac078c60543cfe2c41969f923fa8d1abe5e66c",
+      "marco/09mun.dbf": "5efd0e566b68ed2ec8274627fab121e3c11a8455212af7eca8528c61b0ba342f",
+      "marco/09mun.prj": "bd82a94871124338849a550a4d6750444cd97ca4ff80ac52ae5917e304377dc7",
+      "marco/09mun.shp": "d5459db2bffa28df308fddbd476a8403fe841d10ff18215ea8a53cd695c08fe7",
+      "marco/09mun.shx": "c087c8eca7bc92be5257edac6e5f30176a06c96b9f9eadc1b16d516421f61665",
+      "stores_seed.csv": "f4357513c76c7a88625d209e9f56de2185dd8a1f1d0d5759f598b71dd671af68",
+      "trade_areas.model3": "8ed6be943e732c09de1d67c3a1869b8eaa2c92db607ce8b2d24affcfb20d8be9"
+    },
+    "trade_areas_csv_sha256": "53a3c9a0cc29251e11712f528be2de997d1e1a82114070022e86ff22e8f205b1"
+  },
+  "waste_units": 966655
+}

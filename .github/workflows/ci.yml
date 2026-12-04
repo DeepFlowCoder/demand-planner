@@ -1,0 +1,54 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: make lint
+      - run: uv run pytest
+
+  # Live INEGI download: a new DENUE edition can change competitor counts, so this job
+  # checks structure and totals, not the committed numbers.
+  inegi-live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: make geo
+      - run: make test-geo
+
+  qgis-model:
+    runs-on: ubuntu-latest
+    container:
+      image: qgis/qgis:3.44
+      env:
+        QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Install make, git and uv
+        run: |
+          apt-get update
+          apt-get install -y make git
+          pip install --break-system-packages uv
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: uv sync
+      - run: make geo
+      - run: make stores
+      - run: make areas
+      - name: Static columns match the committed table
+        run: |
+          git show HEAD:geo/trade_areas.csv > /tmp/committed.csv
+          uv run python -c "
+          import pandas as pd
+          new, old = pd.read_csv('geo/trade_areas.csv'), pd.read_csv('/tmp/committed.csv')
+          cols = [c for c in old.columns if not c.startswith('n_')]
+          pd.testing.assert_frame_equal(new[cols], old[cols], rtol=1e-9)
+          "
