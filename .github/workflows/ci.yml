@@ -33,8 +33,11 @@ jobs:
         QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
-      - name: Install uv
-        run: pip install --break-system-packages uv
+      - name: Install make and uv
+        run: |
+          apt-get update
+          apt-get install -y make
+          pip install --break-system-packages uv
       - run: uv sync
       - run: make geo
       - run: make stores

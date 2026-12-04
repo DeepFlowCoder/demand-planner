@@ -23,7 +23,12 @@ PROVENANCE = ROOT / "geo" / "trade_areas.provenance.json"
 
 
 def content_hash(df: pd.DataFrame) -> str:
-    """Hash of the values, independent of how the file is encoded."""
+    """Hash of the values, independent of how the file is encoded.
+
+    Floats are rounded first: exp/log differ in the last bit between macOS and Linux libm, and the
+    committed manifest has to verify on both.
+    """
+    df = df.assign(**{c: df[c].round(9) for c in df.select_dtypes("floating")})
     h = hashlib.sha256()
     h.update(",".join(f"{c}:{t}" for c, t in df.dtypes.astype(str).items()).encode())
     h.update(pd.util.hash_pandas_object(df, index=False).to_numpy().tobytes())

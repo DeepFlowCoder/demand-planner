@@ -59,7 +59,7 @@
         "n_abarrotes",
         "n_minisuper"
       ],
-      "content_sha256": "bbb697f3e9bf03d5fd45ca59b4fd7d1a2eda254df50a5484be4bcc8a45478ff0",
+      "content_sha256": "00ce6afd782de1949a516597c5532fded1371c14168556bc9d6ff07f942f06ec",
       "rows": 100
     },
     "generated/suppliers.csv": {
@@ -83,7 +83,7 @@
         "limpieza",
         "cuidado_personal"
       ],
-      "content_sha256": "87214c594055f5f4d252c71070d94888d6d0ef3d58ead745ce7ed485904c6503",
+      "content_sha256": "6391c2c04cfd819c6e0ff012fd4765b44679daa2125ee5b3aec16963dab3d81e",
       "rows": 1065
     },
     "truth/demand.parquet": {
@@ -94,7 +94,7 @@
         "true_demand",
         "true_rate"
       ],
-      "content_sha256": "25c552d7663f7a40eb4b8be615e8e3fa23d97423af42165bff8c2aea13723a10",
+      "content_sha256": "83edc580544fe9bb89c92c3e536f9956958a060ba87a49555de1b0c2066ffcb1",
       "rows": 6706233
     },
     "truth/product_rates.csv": {
@@ -119,7 +119,7 @@
         "hidden_field",
         "store_noise"
       ],
-      "content_sha256": "a57f2ec6661c3391dd7824e2644d5b7fc9436b19fb96341b8cde1618dd6b4e92",
+      "content_sha256": "05b55874286401406b3469001fddc26085188609f473664161875c9976df182c",
       "rows": 100
     }
   },
