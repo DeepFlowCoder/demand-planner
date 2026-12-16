@@ -72,6 +72,96 @@
       "wape_demand": 0.4942809024244763,
       "bias_demand": 0.0034209325988561806,
       "coverage_80": 0.7867901234567901
+    },
+    {
+      "date": "2026-12-08",
+      "series": 8100,
+      "units_sold": 53327,
+      "units_demanded": 55750,
+      "wape_sales": 0.4952463104993718,
+      "wape_demand": 0.48177578475336325,
+      "bias_demand": 0.034349775784753366,
+      "coverage_80": 0.8058024691358024
+    },
+    {
+      "date": "2026-12-09",
+      "series": 8100,
+      "units_sold": 56049,
+      "units_demanded": 57750,
+      "wape_sales": 0.4655569234063052,
+      "wape_demand": 0.4647099567099567,
+      "bias_demand": -0.025852813852813853,
+      "coverage_80": 0.8071604938271605
+    },
+    {
+      "date": "2026-12-10",
+      "series": 8100,
+      "units_sold": 57376,
+      "units_demanded": 60281,
+      "wape_sales": 0.46780883993307304,
+      "wape_demand": 0.45858562399429337,
+      "bias_demand": -0.057630099036180556,
+      "coverage_80": 0.797283950617284
+    },
+    {
+      "date": "2026-12-11",
+      "series": 8100,
+      "units_sold": 65589,
+      "units_demanded": 67524,
+      "wape_sales": 0.44057692600893444,
+      "wape_demand": 0.4390735146022155,
+      "bias_demand": -0.048190273088087196,
+      "coverage_80": 0.7723456790123456
+    },
+    {
+      "date": "2026-12-12",
+      "series": 8100,
+      "units_sold": 63124,
+      "units_demanded": 68512,
+      "wape_sales": 0.45930232558139533,
+      "wape_demand": 0.45228573096683794,
+      "bias_demand": -0.061346917328351236,
+      "coverage_80": 0.7645679012345679
+    },
+    {
+      "date": "2026-12-13",
+      "series": 8100,
+      "units_sold": 43973,
+      "units_demanded": 60348,
+      "wape_sales": 0.5993905351010848,
+      "wape_demand": 0.5799363690594551,
+      "bias_demand": -0.2673825147477961,
+      "coverage_80": 0.7951851851851852
+    },
+    {
+      "date": "2026-12-14",
+      "series": 8100,
+      "units_sold": 53059,
+      "units_demanded": 56475,
+      "wape_sales": 0.49725776965265084,
+      "wape_demand": 0.48764940239043825,
+      "bias_demand": -0.05531651173085436,
+      "coverage_80": 0.7987654320987654
+    },
+    {
+      "date": "2026-12-15",
+      "series": 8100,
+      "units_sold": 58048,
+      "units_demanded": 60778,
+      "wape_sales": 0.4565015159867696,
+      "wape_demand": 0.45264733949784464,
+      "bias_demand": -0.12259370166836685,
+      "coverage_80": 0.7950617283950617
+    },
+    {
+      "date": "2026-12-16",
+      "series": 8100,
+      "units_sold": 60520,
+      "units_demanded": 63251,
+      "wape_sales": 0.4530237937871778,
+      "wape_demand": 0.45118654250525686,
+      "bias_demand": -0.113863812429843,
+      "coverage_80": 0.7838271604938272
     }
   ]
 }
