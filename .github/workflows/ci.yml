@@ -56,8 +56,9 @@ jobs:
 
   qgis-model:
     runs-on: ubuntu-latest
+    # Docker Hub's token endpoint answers 429 to the shared runner addresses; Google's public mirror serves the same image without an account.
     container:
-      image: qgis/qgis:3.44
+      image: mirror.gcr.io/qgis/qgis:3.44
       env:
         QT_QPA_PLATFORM: offscreen
     steps:
@@ -94,8 +95,9 @@ jobs:
   # The README maps: the same layouts, exported by qgis_process from the committed project.
   qgis-maps:
     runs-on: ubuntu-latest
+    # Docker Hub's token endpoint answers 429 to the shared runner addresses; Google's public mirror serves the same image without an account.
     container:
-      image: qgis/qgis:3.44
+      image: mirror.gcr.io/qgis/qgis:3.44
       env:
         QT_QPA_PLATFORM: offscreen
     steps:
