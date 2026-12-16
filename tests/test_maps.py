@@ -1,4 +1,4 @@
-"""The README maps: print layouts of faltantes, merma and LISA exported with
+"""The README maps: print layouts of faltantes, merma, LISA and sitios exported with
 qgis_process from geo/demand-planner.qgz. Needs QGIS 3.44 LTR; CI runs it in the qgis/qgis image."""
 
 import json
@@ -17,9 +17,9 @@ def gdal_stats(picture: Path) -> dict:
     return json.loads(out)
 
 
-def test_three_layouts_export_pictures_that_are_not_flat(tmp_path):
+def test_four_layouts_export_pictures_that_are_not_flat(tmp_path):
     subprocess.run(["sh", "geo/export_maps.sh", str(tmp_path)], cwd=ROOT, check=True, capture_output=True)
-    for layout in ("faltantes", "merma", "lisa"):
+    for layout in ("faltantes", "merma", "lisa", "sitios"):
         info = gdal_stats(tmp_path / f"{layout}.png")
         assert info["size"][0] >= 1400, layout
         # A map that failed to draw leaves a near-uniform page: the standard deviation of a band exposes it.

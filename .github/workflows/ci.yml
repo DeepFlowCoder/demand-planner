@@ -71,6 +71,15 @@ jobs:
       - run: make geo
       - run: make stores
       - run: make areas
+      - run: make sites-points
+      - name: Candidate sites match the committed table
+        run: |
+          git show HEAD:geo/sites_candidates.csv > /tmp/committed_sites.csv
+          uv run python -c "
+          import pandas as pd
+          new, old = pd.read_csv('geo/sites_candidates.csv'), pd.read_csv('/tmp/committed_sites.csv')
+          pd.testing.assert_frame_equal(new, old, rtol=1e-6)
+          "
       - name: Static columns match the committed table
         run: |
           git show HEAD:geo/trade_areas.csv > /tmp/committed.csv

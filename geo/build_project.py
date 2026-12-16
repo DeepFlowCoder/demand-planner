@@ -43,6 +43,11 @@ LISA = [
     ("HL", "#9cc4de", "High-low: over among under"),
     ("ns", "#dcdcdc", "Not significant (p >= 0.05)"),
 ]
+SITES_NOTE = (
+    "One candidate per AGEB. A store there claims the AGEBs nearer to it than to their current store; each "
+    "neighbour loses the share of its residents claimed. Only sites inside the range of area variables of the "
+    "chain's mature stores are drawn. Fictitious sales on INEGI geography."
+)
 SOURCE_NOTE = (
     "Fictitious sales on INEGI geography (Marco Geoestadistico 2020, Censo 2020, DENUE). "
     "Trade areas are Voronoi cells of the stores, clipped to Mexico City."
@@ -96,7 +101,44 @@ def stores_style(vector: QgsVectorLayer) -> None:
     )
 
 
-def add_layout(project: QgsProject, name: str, title: str, subtitle: str, shown: list, legend_layer, extent) -> None:
+def sites_style(candidates: QgsVectorLayer, recommended: QgsVectorLayer, others: QgsVectorLayer) -> None:
+    """Candidates by net daily units; the shortlist drawn over them, store 101's site larger."""
+    renderer = QgsGraduatedSymbolRenderer("net_units")
+    renderer.setSourceSymbol(QgsMarkerSymbol.createSimple({"name": "circle", "size": "1.1", "outline_style": "no"}))
+    ramp = QgsGradientColorRamp(QColor("#e8f2dc"), QColor("#1b6b3a"))
+    renderer.setSourceColorRamp(ramp)
+    method = QgsClassificationQuantile()
+    method.setLabelFormat("%1 to %2 units a day")
+    method.setLabelPrecision(0)
+    method.setLabelTrimTrailingZeroes(True)
+    renderer.setClassificationMethod(method)
+    renderer.updateClasses(candidates, 5)
+    renderer.updateColorRamp(ramp)
+    candidates.setRenderer(renderer)
+    recommended.setSubsetString('"rank" = 1')
+    others.setSubsetString('"rank" > 1')
+    recommended.renderer().setSymbol(
+        QgsMarkerSymbol.createSimple(
+            {"name": "star", "size": "5.5", "color": "#c0392b", "outline_color": "#ffffff", "outline_width": "0.3"}
+        )
+    )
+    others.renderer().setSymbol(
+        QgsMarkerSymbol.createSimple(
+            {"name": "diamond", "size": "3.2", "color": "#e9a03b", "outline_color": "#ffffff", "outline_width": "0.3"}
+        )
+    )
+
+
+def add_layout(
+    project: QgsProject,
+    name: str,
+    title: str,
+    subtitle: str,
+    shown: list,
+    legend_layer,
+    extent,
+    note: str = SOURCE_NOTE,
+) -> None:
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
     layout.setName(name)
@@ -133,7 +175,8 @@ def add_layout(project: QgsProject, name: str, title: str, subtitle: str, shown:
     legend.setAutoUpdateModel(False)
     root = legend.model().rootGroup()
     root.clear()
-    root.addLayer(legend_layer)
+    for shown_layer in legend_layer if isinstance(legend_layer, list) else [legend_layer]:
+        root.addLayer(shown_layer)
     legend.setTitle("")
     legend.setBackgroundEnabled(False)
     legend.attemptMove(QgsLayoutPoint(194, 28, QgsUnitTypes.LayoutMillimeters))
@@ -149,7 +192,7 @@ def add_layout(project: QgsProject, name: str, title: str, subtitle: str, shown:
     bar.attemptMove(QgsLayoutPoint(194, 178, QgsUnitTypes.LayoutMillimeters))
     layout.addLayoutItem(bar)
 
-    label(SOURCE_NOTE, 194, 150, 90, 24, 7)
+    label(note, 194, 150, 90, 24, 7)
     label("demand-planner. Every store, sale and order is fictitious.", 12, 199, 273, 5, 8)
     project.layoutManager().addLayout(layout)
 
@@ -183,11 +226,15 @@ def main(directory: Path, output: Path) -> None:
     waste = layer(project, "Waste by store area", "areas.geojson", directory)
     lisa = layer(project, "LISA of forecast error", "areas.geojson", directory)
     stores = layer(project, "Stores", "stores.geojson", directory)
+    candidates = layer(project, "Candidate sites, net daily units", "sites.geojson", directory)
+    recommended = layer(project, "Store 101: recommended site", "sites.geojson", directory)
+    others = layer(project, "Next nine sites", "sites.geojson", directory)
     outline_style(boroughs)
     stores_style(stores)
     graduated(lost, "lost_mxn", "#fde5d9", "#a50f15", "MXN")
     graduated(waste, "waste_mxn", "#e3eefa", "#08519c", "MXN")
     categorized(lisa, "lisa_area")
+    sites_style(candidates, recommended, others)
     # The layers are WGS84 and the project is metric, so the shared map extent is the boroughs' box transformed.
     to_project = QgsCoordinateTransform(boroughs.crs(), project.crs(), project)
     extent = to_project.transformBoundingBox(boroughs.extent())
@@ -205,6 +252,11 @@ def main(directory: Path, output: Path) -> None:
         project, "lisa", "Where the area model misses (LISA)",
         "Local Moran's I of the held-out forecast error per store, LightGBM with area variables, p < 0.05",
         [stores, boroughs, lisa], lisa, extent,
+    )  # fmt: skip
+    add_layout(
+        project, "sitios", "Where to open store 101",
+        "Daily units a new store would sell, net of what it takes from the stores around it",
+        [stores, boroughs, candidates, others, recommended], [candidates, recommended, others], extent, SITES_NOTE,
     )  # fmt: skip
     if not project.write(str(output)):
         raise SystemExit(f"could not write {output}")

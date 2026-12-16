@@ -1,4 +1,4 @@
-"""Geostatistics of the fictitious chain: python -m demand_planner.geostat {new-stores|recovery|spatial|web}."""
+"""Geostatistics of the fictitious chain: python -m demand_planner.geostat {new-stores|recovery|spatial|sites|web}."""
 
 import argparse
 import json
@@ -18,7 +18,7 @@ def write(path: Path, record: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["new-stores", "recovery", "spatial", "web"])
+    parser.add_argument("command", choices=["new-stores", "recovery", "spatial", "sites", "web"])
     parser.add_argument("--public", type=Path, default=Path("data/generated"))
     parser.add_argument("--truth", type=Path, default=Path("data/truth"))
     parser.add_argument("--output", type=Path, default=Path("results"))
@@ -33,6 +33,18 @@ def main() -> None:
         from .new_stores import run
 
         write(args.output / "new_stores.json", run(chain))
+    elif args.command == "sites":
+        import pandas as pd
+
+        from .sites import chain_rates, margin_per_unit, run
+
+        candidates = pd.read_csv(GEO / "sites_candidates.csv", dtype={"cvegeo_ageb": str})
+        daily = pd.read_parquet(args.public / "daily.parquet", columns=["product_id", "units_sold"])
+        rates = chain_rates(pd.read_csv(args.truth / "product_rates.csv"), chain.products)
+        record, scores = run(chain, candidates, margin_per_unit(chain.products, daily), rates)
+        write(args.output / "sites.json", record)
+        scores.to_csv(GEO / "sites_scores.csv", index=False)
+        print(f"wrote {GEO / 'sites_scores.csv'}")
     elif args.command == "recovery":
         from .recovery import run
 

@@ -1,7 +1,7 @@
 UV ?= uv
 
 .PHONY: setup geo stores model areas data bench bench-ci test test-geo test-geostat test-qgis lint ci
-.PHONY: web-geometry new-stores recovery spatial web project maps
+.PHONY: web-geometry new-stores recovery spatial sites sites-points sites-web web project maps
 .PHONY: service tool-data tool-build tool-test tool-rules tool-e2e live readme readme-check links
 
 setup:
@@ -72,6 +72,18 @@ recovery:
 spatial:
 	$(GEOSTAT) spatial
 
+# QGIS 3.44 LTR: one candidate point per AGEB with its distance to the nearest store; needs make geo and make areas.
+sites-points:
+	sh geo/run_sites.sh
+
+# Where to open store 101: results/sites.json and geo/sites_scores.csv. Needs make data.
+sites:
+	$(GEOSTAT) sites
+
+# GeoJSON of the eligible candidate sites for the QGIS project; needs make sites.
+sites-web:
+	sh geo/export_sites.sh
+
 # Joins results/spatial.json and results/new_stores.json onto the GeoJSON properties.
 web:
 	$(GEOSTAT) web
@@ -118,7 +130,7 @@ test-geo:
 	$(UV) run pytest -m geo
 
 test-geostat:
-	$(UV) run --locked --group spatial pytest tests/test_geostat.py tests/test_web.py
+	$(UV) run --locked --group spatial pytest tests/test_geostat.py tests/test_web.py tests/test_sites.py
 
 # Needs QGIS 3.44 LTR (CI: the qgis/qgis image).
 test-qgis:

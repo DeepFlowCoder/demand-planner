@@ -149,6 +149,38 @@ error de pronóstico (LISA):
 - Correlación de Spearman del error con el patrón espacial oculto del generador: -0.52; 19 de las 20 tiendas en clústeres significativos tienen ese signo.
 <!-- /case:mapa -->
 
+## Dónde abrir la tienda 101
+
+`make sites-points` (QGIS) pone un candidato en cada una de las 2,431 AGEB urbanas y mide su distancia a la tienda más
+cercana; `make sites` los califica y escribe `results/sites.json` y `geo/sites_scores.csv`. `make sites-web` y
+`make project` redibujan el mapa `sitios`.
+
+Una tienda en un candidato se queda con las AGEB que quedan más cerca de ella que de su tienda actual (la misma regla de
+Voronoi de las zonas de influencia). Esas AGEB son su zona, y un modelo de ventas ajustado con las 89 tiendas que ya
+estaban estables la valora con población, competidores, escolaridad y autos. Esos habitantes ya compraban en una tienda
+vecina, así que a cada vecina se le cobra su venta por la fracción de sus habitantes que la nueva se queda. Un sitio se
+ordena por sus unidades propias menos ese cobro. No se califican los sitios a menos de 400 m de una tienda ni los
+que quedan fuera del rango de variables de las tiendas (el modelo solo extrapolaría).
+
+El modelo usa formas con saturación: la población satura y los competidores se llevan una parte
+(log ventas = a + log(p / (p + p0)) - log(1 + k / k0) + escolaridad + autos), más un promedio con núcleo de 3 km de los
+residuos de las tiendas vecinas. Ordena tiendas que no vio con Spearman 0.85 contra la demanda verdadera (error medio
+15%). Un ajuste log-lineal de las mismas variables, probado primero, dio 0.46, y un modelo de captura de Huff dio 0.13:
+ninguno se conservó.
+
+Como los datos son inventados, la recomendación también se compara con los efectos de zona del generador aplicados a la
+misma toma de AGEB. El orden del modelo sobre los 2,113 sitios elegibles coincide con ellos con Spearman 0.96; ordenar
+solo por ventas propias, sin contar a las vecinas, coincide con 0.56. El sitio recomendado queda en el lugar 18 de 2,113
+según el generador, con 78% de las unidades netas del mejor. La cima es optimista en tamaño: el modelo da 830 unidades
+netas al día al sitio recomendado y los efectos del generador, 505.
+
+![Dónde abrir la tienda 101](docs/maps/sitios.png)
+
+Lo que esto no muestra: el generador no tiene un evento de canibalización, así que el cobro es un supuesto (los
+habitantes pasan a la tienda más cercana) que ningún dato confirma, y su campo espacial oculto solo se estima con las
+vecinas en un sitio nuevo. Siete de los diez sitios de la lista están en Gustavo A. Madero: es dónde mirar primero, no
+un pronóstico de ventas.
+
 ## Límites
 
 - Los datos son inventados: los resultados dicen que el método funciona cuando los efectos son los que el generador
