@@ -43,7 +43,7 @@ Las decisiones de diseño, incluida la de usar datos ficticios, están en [`docs
 ## Dónde vive la herramienta y QGIS
 
 - **Línea de comandos y MCP** (local): ver la siguiente sección.
-- **Página del gerente** (`web/`): Pedido del día, Tienda nueva y Vista regional. Funciona sin cuentas, guardando los
+- **[Página del gerente](https://deepflowcoder.github.io/demand-planner/)** (`web/`): Pedido del día, Tienda nueva y Vista regional. Funciona sin cuentas, guardando los
   pedidos en el navegador, o con Firebase (plan Spark, sin pago). Todavía no está publicada en un proyecto de Firebase;
   ver [la decisión](docs/decisions/004-donde-vive.md) y [la referencia técnica](docs/reference.md).
 - **QGIS 3.44 LTR**: el modelo [`geo/trade_areas.model3`](geo/trade_areas.model3) calcula la zona de influencia de cada

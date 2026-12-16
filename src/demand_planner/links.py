@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|<(https?://[^>\s]+)>")
 FENCE = re.compile(r"```.*?```", re.S)
 USER_AGENT = "demand-planner-link-check"
+# The manager page exists only once the pages workflow has deployed it, which happens after this check passes on the
+# change that adds the link; that workflow builds and publishes it, so it is not fetched here.
+OWN_PAGE = "https://deepflowcoder.github.io/demand-planner/"
 
 
 def markdown_files() -> list[Path]:
