@@ -10,3 +10,6 @@ geo/work/
 data/truth/*.parquet
 results/*
 !results/leaderboard.json
+!results/new_stores.json
+!results/recovery.json
+!results/spatial.json

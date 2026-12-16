@@ -23,6 +23,14 @@ bench = [
 ]
 foundation = ["chronos-forecasting>=2.2,<3", "timesfm[torch]>=2.0,<4"]
 sandbox = ["google-cloud-bigquery>=3.30,<4"]
+# Geostatistics: first order of new stores, effect recovery, Moran's I and LISA.
+spatial = [
+    "esda>=2.6,<3",
+    "libpysal>=4.12,<5",
+    "lightgbm>=4.6,<5",
+    "scipy>=1.13,<2",
+    "shapely>=2,<3",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -40,8 +48,11 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not geo'"
-markers = ["geo: needs the INEGI files from make geo (run with make test-geo)"]
+addopts = "-m 'not geo and not qgis'"
+markers = [
+    "geo: needs the INEGI files from make geo (run with make test-geo)",
+    "qgis: needs qgis_process and the project's GeoJSON (run with make test-qgis)",
+]
 
 [tool.ruff.lint.per-file-ignores]
 "src/demand_planner/data/catalog.py" = ["E501"]  # product tables read better as rows

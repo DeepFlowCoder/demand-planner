@@ -24,12 +24,22 @@ class Config:
     end: str = "2026-11-30"
 
 
-def zone_effects(stores: pd.DataFrame) -> pd.DataFrame:
-    """Non-linear effect of the store's trade area, per category (rows are stores)."""
+def zone_reference(stores: pd.DataFrame) -> tuple[float, float]:
+    """The population and competitor level at which the area effects equal 1: the chain's medians."""
+    comp = stores["n_abarrotes"] + 3 * stores["n_minisuper"]
+    return float(np.median(stores["pobtot"])), float(np.median(comp))
+
+
+def zone_effects(stores: pd.DataFrame, reference: tuple[float, float] | None = None) -> pd.DataFrame:
+    """Non-linear effect of the store's trade area, per category (rows are stores).
+
+    `reference` fixes the medians the effects are measured against, so a counterfactual table that changes a
+    variable is read on the same scale as the real one.
+    """
+    pob_ref, comp_ref = reference or zone_reference(stores)
     pob = stores["pobtot"].to_numpy(float)
-    size = 2 * pob / (pob + np.median(pob))  # saturates: a 4x larger area sells about 1.6x, not 4x
+    size = 2 * pob / (pob + pob_ref)  # saturates: a 4x larger area sells about 1.6x, not 4x
     comp = (stores["n_abarrotes"] + 3 * stores["n_minisuper"]).to_numpy(float)
-    comp_ref = np.median(comp)
     comp_eff = 2 / (1 + (comp / comp_ref) ** 1.5)  # competitors bite harder past the median
     school = stores["graproes"].to_numpy(float)
     cars = (stores["vph_autom"] / stores["tvivhab"]).to_numpy(float)

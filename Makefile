@@ -1,6 +1,7 @@
 UV ?= uv
 
-.PHONY: setup geo stores model areas data bench bench-ci test test-geo lint ci
+.PHONY: setup geo stores model areas data bench bench-ci test test-geo test-geostat test-qgis lint ci
+.PHONY: web-geometry new-stores recovery spatial web project maps
 
 setup:
 	$(UV) sync
@@ -53,6 +54,34 @@ bench-ci:
 	cmp "$$work/table-a.md" "$$work/table-b.md"; \
 	cat "$$work/table-a.md"
 
+# Geostatistics. Needs make data. On macOS LightGBM needs an OpenMP runtime (see the README).
+GEOSTAT = $(UV) run --locked --group spatial python -m demand_planner.geostat
+
+# Simplified GeoJSON geometry for QGIS and the regional view; needs make geo and make areas.
+web-geometry:
+	sh geo/export_web.sh
+
+new-stores:
+	$(GEOSTAT) new-stores
+
+recovery:
+	$(GEOSTAT) recovery
+
+# Needs make web-geometry: the neighbours of each area are read from its GeoJSON.
+spatial:
+	$(GEOSTAT) spatial
+
+# Joins results/spatial.json and results/new_stores.json onto the GeoJSON properties.
+web:
+	$(GEOSTAT) web
+
+# QGIS 3.44 LTR: rebuild the project, then export the README maps with qgis_process.
+project:
+	sh geo/build_project.sh
+
+maps:
+	sh geo/export_maps.sh docs/maps
+
 # Offline: no INEGI download needed.
 test:
 	$(UV) run pytest
@@ -60,6 +89,13 @@ test:
 # Needs make geo first.
 test-geo:
 	$(UV) run pytest -m geo
+
+test-geostat:
+	$(UV) run --locked --group spatial pytest tests/test_geostat.py tests/test_web.py
+
+# Needs QGIS 3.44 LTR (CI: the qgis/qgis image).
+test-qgis:
+	$(UV) run --locked --group spatial pytest -m qgis
 
 lint:
 	$(UV) run ruff check .

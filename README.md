@@ -37,6 +37,10 @@ make test-geo  # needs make geo: checks against the downloaded INEGI files
 | `geo/trade_areas.provenance.json` | Hashes of the inputs that produced `trade_areas.csv`; `make geo` never changes it |
 | `geo/competitors_by_ageb.csv` | DENUE counts per Marco 2020 AGEB (all 2,431, zeros included): corner stores (SCIAN 461110) and minisupers (462112) |
 | `geo/competitors_unassigned.csv` | DENUE points whose AGEB key is not in the Marco 2020 AGEB layer; an unmatched key does not show the point lies outside the urban area. They are left out of the per-AGEB table only: the model still counts every DENUE point by its coordinates inside each trade area, so the per-area competitor columns in `trade_areas.csv` include them |
+| `geo/demand-planner.qgz` | QGIS project: styled layers and the three print layouts of the maps below |
+| `geo/web/` | Simplified GeoJSON of stores, trade areas and boroughs, with the results joined on |
+| `docs/maps/` | The exported maps shown in this README |
+| `results/new_stores.json`, `results/recovery.json`, `results/spatial.json` | First order of new stores, recovered effects, Moran's I and LISA |
 | `geo/SOURCES.json` | Where each INEGI file comes from |
 | `data/MANIFEST.json` | Seed, row counts and content hashes of every generated table |
 | `data/truth/` | True demand (`demand.parquet`, not in git) and true effects (`zone_effects.csv`, `calendar_effects.csv`, `product_rates.csv`) |
@@ -141,6 +145,55 @@ Decision: no winner. 95% cost intervals overlap.
 - `bigquery-ai-forecast`: Not scored: BigQuery rejected the run (billingTierLimitExceeded): Query exceeded resource limits. This query used 28989 CPU seconds but would charge only 10M Analysis bytes. This exceeds the ratio supported by the on-demand pricing model. Please consider moving this workload to a capacity-based pricing model, which does not have this limit. 28989 CPU seconds were used, and this query must use less than 2500 CPU seconds.
 
 <!-- bench:end -->
+
+## New stores, recovered effects and where the error clusters
+
+`make new-stores`, `make recovery`, `make spatial` and `make web` write `results/new_stores.json`,
+`results/recovery.json` and `results/spatial.json`, and join them onto the GeoJSON in `geo/web/`.
+Everything is fictitious data on INEGI geography, so each result can be checked against the generator's truth.
+
+**First order of a new store.** For the 33 stores that opened between 2025-01-01 and 2026-08-10, the first
+28 days are forecast three ways: the mean of similar stores in the same borough (fallback: the chain, for 2 stores),
+and LightGBM without and with the store's area variables (Censo 2020 and DENUE). Errors are pooled over stores;
+intervals are 95%, bootstrapped over stores. Pesos are replayed through the ordering rule (lost margin, waste, holding).
+
+| Method | WAPE | Lost sales MXN | Waste MXN | Total MXN |
+| --- | --- | --- | --- | --- |
+| similar stores | 0.80 | 36,341 | 301,658 | 358,065 |
+| LightGBM, no area variables | 0.53 | 68,078 | 122,247 | 207,448 |
+| LightGBM, area variables | 0.50 | 57,135 | 127,649 | 201,722 |
+
+The area variables did not help measurably: every 95% interval of the difference between the two LightGBM
+versions includes zero (error, lost sales, waste and total pesos). Both LightGBM versions clearly beat the
+similar-stores mean on error, waste and total pesos; the similar-stores mean loses fewer sales only because it
+over-orders (bias +0.56), which is what the waste column pays for.
+
+**Recovered effects.** `results/recovery.json` compares what the model learned for each area variable with the
+generator's true effect, reading every store from a fit that held its whole fold of stores out (10 store-grouped
+folds), so a store's area values cannot act as its identifier. Competitors (mean correlation 0.75, 8 categories with a
+true effect) and population (0.51, 8) are recovered. Schooling (0.10, 4 categories) is not, and cars per home
+(-0.17, 3 categories) is not either. Refitting on shuffled areas gives 0.04 for competitors, -0.17 for population,
+0.00 for schooling and 0.04 for cars: values of about this size, in either direction, are what noise looks like here.
+
+**Spatial error.** `results/spatial.json` has Moran's I (PySAL `esda`, 9,999 permutations) of the held-out error per store area,
+with its p value, local Moran (LISA) per area and per borough, and its overlap with the hidden spatial field.
+Areas are neighbours when their polygons touch (5.6 neighbours on average). With area variables I = 0.28 (p = 0.0002),
+without them 0.20 (p = 0.001); shuffled controls show nothing (p > 0.3). By borough the pattern is not significant
+(p = 0.10 and 0.40). The error is negatively correlated with the hidden field (Spearman -0.52 with area variables):
+the models under-forecast where the field is high, and 19 of the 20 stores in significant clusters have that sign.
+The field is not the only cause: the models learn from sales capped by stockouts, so part of the under-forecast is
+censored demand where stockouts are frequent. The error tracks lost margin (r = -0.65) more closely than the field
+(r = -0.51).
+
+**Maps.** `geo/demand-planner.qgz` holds the styled layers and three print layouts (`faltantes`, `merma`,
+`lisa`). `make project` rebuilds it with QGIS 3.44 LTR's Python and `make maps` exports the layouts with
+`qgis_process`, as the `qgis-maps` CI job does in the `qgis/qgis:3.44` image. On a Mac use the native QGIS-LTR
+cask; do not use a VM. `make web-geometry` writes the simplified GeoJSON of stores, areas and boroughs
+(32 to 63 KB each) used by the regional view.
+
+![Lost sales](docs/maps/faltantes.png)
+![Waste](docs/maps/merma.png)
+![LISA of the forecast error](docs/maps/lisa.png)
 
 ## INEGI data and terms of use
 
