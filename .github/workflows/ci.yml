@@ -12,7 +12,36 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync
       - run: make lint
+      - run: make data
       - run: uv run pytest
+      - run: make readme-check
+      - run: make bench-ci
+
+  # Relative links always; external ones over HTTP, so a moved page fails here and not for a reader.
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run python -m demand_planner.links --external
+
+  # The local order command and the MCP server read the committed example store.
+  order-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run demand-planner order examples/ventas.csv examples/inventario.csv
+
+  geostat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked --group spatial
+      - run: make test-geostat
 
   # Live INEGI download: a new DENUE edition can change competitor counts, so this job
   # checks structure and totals, not the committed numbers.
@@ -27,8 +56,9 @@ jobs:
 
   qgis-model:
     runs-on: ubuntu-latest
+    # Docker Hub's token endpoint answers 429 to the shared runner addresses; Google's public mirror serves the same image without an account.
     container:
-      image: qgis/qgis:3.44
+      image: mirror.gcr.io/qgis/qgis:3.44
       env:
         QT_QPA_PLATFORM: offscreen
     steps:
@@ -43,6 +73,15 @@ jobs:
       - run: make geo
       - run: make stores
       - run: make areas
+      - run: make sites-points
+      - name: Candidate sites match the committed table
+        run: |
+          git show HEAD:geo/sites_candidates.csv > /tmp/committed_sites.csv
+          uv run python -c "
+          import pandas as pd
+          new, old = pd.read_csv('geo/sites_candidates.csv'), pd.read_csv('/tmp/committed_sites.csv')
+          pd.testing.assert_frame_equal(new, old, rtol=1e-6)
+          "
       - name: Static columns match the committed table
         run: |
           git show HEAD:geo/trade_areas.csv > /tmp/committed.csv
@@ -52,3 +91,51 @@ jobs:
           cols = [c for c in old.columns if not c.startswith('n_')]
           pd.testing.assert_frame_equal(new[cols], old[cols], rtol=1e-9)
           "
+
+  # The README maps: the same layouts, exported by qgis_process from the committed project.
+  qgis-maps:
+    runs-on: ubuntu-latest
+    # Docker Hub's token endpoint answers 429 to the shared runner addresses; Google's public mirror serves the same image without an account.
+    container:
+      image: mirror.gcr.io/qgis/qgis:3.44
+      env:
+        QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Install make, git and uv
+        run: |
+          apt-get update
+          apt-get install -y make git
+          pip install --break-system-packages uv
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: uv sync --locked --group spatial
+      - run: make test-qgis
+      - run: sh geo/export_maps.sh maps
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maps
+          path: maps/*.png
+
+  # The manager web: engine files from the generated chain, unit tests, Firestore rules on the emulator, and
+  # real-Chrome journeys in browser-only mode and on the Auth and Firestore emulators.
+  tool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: uv sync --locked --group spatial
+      - run: make data
+      - run: make tool-data
+      - run: make tool-build
+      - run: make tool-test
+      - run: make tool-rules
+      - run: make tool-e2e

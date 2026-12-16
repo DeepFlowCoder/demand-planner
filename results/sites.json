@@ -1,0 +1,420 @@
+{
+  "against_generator": {
+    "best_true_net_units": 650.4,
+    "ignoring_cannibalization": {
+      "best_true_net_units": 650.4,
+      "pick_ranked_value": 1040.6,
+      "pick_share_of_best": 0.7771,
+      "pick_true_net_units": 505.4,
+      "pick_true_rank": 18,
+      "spearman_over_eligible_sites": 0.5599,
+      "top10_overlap": 0
+    },
+    "not_judged": "neighbours' reaction to a new store; the hidden spatial field at a new site",
+    "pick_ranked_value": 829.7,
+    "pick_share_of_best": 0.7771,
+    "pick_true_net_units": 505.4,
+    "pick_true_rank": 18,
+    "spearman_over_eligible_sites": 0.9571,
+    "top10_overlap": 2
+  },
+  "candidates": 2431,
+  "cross_validation": {
+    "mean_abs_pct_error_of_sales": 0.1506,
+    "spearman_with_sales": 0.8518,
+    "spearman_with_true_demand": 0.8525,
+    "stores": 89
+  },
+  "eligible": 2113,
+  "ignoring_cannibalization": {
+    "alcaldia": "Gustavo A. Madero",
+    "area_population": 64431,
+    "cannibalized_share": 0.203,
+    "cvegeo_ageb": "0900500012786",
+    "most_affected_stores": [
+      {
+        "daily_units_lost": 115.9,
+        "store_id": "S036"
+      },
+      {
+        "daily_units_lost": 53.5,
+        "store_id": "S037"
+      },
+      {
+        "daily_units_lost": 41.5,
+        "store_id": "S081"
+      }
+    ],
+    "nearest_store": "S036",
+    "nearest_store_m": 1481.0,
+    "net_mxn_year": 1827200.0,
+    "net_units_day": 829.7,
+    "own_units_day": 1040.6,
+    "taken_from_neighbours_units_day": 210.9,
+    "x": 2797818.9,
+    "y": 840301.4
+  },
+  "model": {
+    "bandwidth_m": 3000.0,
+    "kind": "saturating population, competitor share, schooling and cars, plus neighbours' residuals",
+    "margin_per_unit_mxn": 6.03,
+    "min_store_distance_m": 400.0,
+    "stores_fitted": 89,
+    "supported_range": {
+      "cars_per_home": [
+        0.24,
+        0.84
+      ],
+      "competitors": [
+        28.0,
+        1715.0
+      ],
+      "population": [
+        10044.0,
+        242563.0
+      ],
+      "schooling": [
+        9.04,
+        14.77
+      ]
+    }
+  },
+  "recommended": {
+    "alcaldia": "Gustavo A. Madero",
+    "area_population": 64431,
+    "cannibalized_share": 0.203,
+    "cvegeo_ageb": "0900500012786",
+    "most_affected_stores": [
+      {
+        "daily_units_lost": 115.9,
+        "store_id": "S036"
+      },
+      {
+        "daily_units_lost": 53.5,
+        "store_id": "S037"
+      },
+      {
+        "daily_units_lost": 41.5,
+        "store_id": "S081"
+      }
+    ],
+    "nearest_store": "S036",
+    "nearest_store_m": 1481.0,
+    "net_mxn_year": 1827200.0,
+    "net_units_day": 829.7,
+    "own_units_day": 1040.6,
+    "taken_from_neighbours_units_day": 210.9,
+    "x": 2797818.9,
+    "y": 840301.4
+  },
+  "schema_version": 1,
+  "sensitivity": [
+    {
+      "bandwidth_m": 0.0,
+      "best_site": "0900500012786",
+      "rank_of_recommended": 1
+    },
+    {
+      "bandwidth_m": 3000.0,
+      "best_site": "0900500012786",
+      "rank_of_recommended": 1
+    },
+    {
+      "bandwidth_m": 6000.0,
+      "best_site": "0900500012786",
+      "rank_of_recommended": 1
+    }
+  ],
+  "shortlist": [
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 64431,
+      "cannibalized_share": 0.203,
+      "cvegeo_ageb": "0900500012786",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 115.9,
+          "store_id": "S036"
+        },
+        {
+          "daily_units_lost": 53.5,
+          "store_id": "S037"
+        },
+        {
+          "daily_units_lost": 41.5,
+          "store_id": "S081"
+        }
+      ],
+      "nearest_store": "S036",
+      "nearest_store_m": 1481.0,
+      "net_mxn_year": 1827200.0,
+      "net_units_day": 829.7,
+      "own_units_day": 1040.6,
+      "rank": 1,
+      "taken_from_neighbours_units_day": 210.9,
+      "x": 2797818.9,
+      "y": 840301.4
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 47590,
+      "cannibalized_share": 0.147,
+      "cvegeo_ageb": "0900500011665",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 50.6,
+          "store_id": "S065"
+        },
+        {
+          "daily_units_lost": 47.3,
+          "store_id": "S010"
+        },
+        {
+          "daily_units_lost": 26.3,
+          "store_id": "S083"
+        }
+      ],
+      "nearest_store": "S010",
+      "nearest_store_m": 654.0,
+      "net_mxn_year": 1593900.0,
+      "net_units_day": 723.8,
+      "own_units_day": 848.0,
+      "rank": 2,
+      "taken_from_neighbours_units_day": 124.2,
+      "x": 2804979.5,
+      "y": 834487.8
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 54792,
+      "cannibalized_share": 0.128,
+      "cvegeo_ageb": "0900500013144",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 104.6,
+          "store_id": "S010"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S001"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S073"
+        }
+      ],
+      "nearest_store": "S010",
+      "nearest_store_m": 2354.0,
+      "net_mxn_year": 1568100.0,
+      "net_units_day": 712.1,
+      "own_units_day": 816.6,
+      "rank": 3,
+      "taken_from_neighbours_units_day": 104.6,
+      "x": 2806773.6,
+      "y": 836518.9
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 48532,
+      "cannibalized_share": 0.242,
+      "cvegeo_ageb": "0900500011716",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 182.3,
+          "store_id": "S083"
+        },
+        {
+          "daily_units_lost": 36.2,
+          "store_id": "S010"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S001"
+        }
+      ],
+      "nearest_store": "S083",
+      "nearest_store_m": 512.0,
+      "net_mxn_year": 1509100.0,
+      "net_units_day": 685.3,
+      "own_units_day": 903.8,
+      "rank": 4,
+      "taken_from_neighbours_units_day": 218.5,
+      "x": 2807121.6,
+      "y": 834176.3
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 41413,
+      "cannibalized_share": 0.119,
+      "cvegeo_ageb": "0900500013318",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 89.8,
+          "store_id": "S037"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S001"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S072"
+        }
+      ],
+      "nearest_store": "S037",
+      "nearest_store_m": 2272.0,
+      "net_mxn_year": 1465900.0,
+      "net_units_day": 665.7,
+      "own_units_day": 755.5,
+      "rank": 5,
+      "taken_from_neighbours_units_day": 89.8,
+      "x": 2799708.9,
+      "y": 845214.6
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 50063,
+      "cannibalized_share": 0.143,
+      "cvegeo_ageb": "0900500012536",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 108.6,
+          "store_id": "S037"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S001"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S072"
+        }
+      ],
+      "nearest_store": "S037",
+      "nearest_store_m": 2932.0,
+      "net_mxn_year": 1436400.0,
+      "net_units_day": 652.3,
+      "own_units_day": 760.9,
+      "rank": 6,
+      "taken_from_neighbours_units_day": 108.6,
+      "x": 2801580.6,
+      "y": 844010.8
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "area_population": 59668,
+      "cannibalized_share": 0.172,
+      "cvegeo_ageb": "0900500012964",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 129.4,
+          "store_id": "S037"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S001"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S072"
+        }
+      ],
+      "nearest_store": "S037",
+      "nearest_store_m": 586.0,
+      "net_mxn_year": 1369700.0,
+      "net_units_day": 622.0,
+      "own_units_day": 751.4,
+      "rank": 7,
+      "taken_from_neighbours_units_day": 129.4,
+      "x": 2798820.1,
+      "y": 843725.4
+    },
+    {
+      "alcaldia": "Azcapotzalco",
+      "area_population": 25789,
+      "cannibalized_share": 0.227,
+      "cvegeo_ageb": "0900200011042",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 109.2,
+          "store_id": "S094"
+        },
+        {
+          "daily_units_lost": 52.3,
+          "store_id": "S047"
+        },
+        {
+          "daily_units_lost": 15.0,
+          "store_id": "S074"
+        }
+      ],
+      "nearest_store": "S047",
+      "nearest_store_m": 854.0,
+      "net_mxn_year": 1321800.0,
+      "net_units_day": 600.2,
+      "own_units_day": 776.7,
+      "rank": 8,
+      "taken_from_neighbours_units_day": 176.5,
+      "x": 2792358.3,
+      "y": 833537.0
+    },
+    {
+      "alcaldia": "Tlalpan",
+      "area_population": 34548,
+      "cannibalized_share": 0.175,
+      "cvegeo_ageb": "0901200011570",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 48.6,
+          "store_id": "S079"
+        },
+        {
+          "daily_units_lost": 41.8,
+          "store_id": "S062"
+        },
+        {
+          "daily_units_lost": 35.3,
+          "store_id": "S070"
+        }
+      ],
+      "nearest_store": "S070",
+      "nearest_store_m": 2410.0,
+      "net_mxn_year": 1305400.0,
+      "net_units_day": 592.8,
+      "own_units_day": 718.5,
+      "rank": 9,
+      "taken_from_neighbours_units_day": 125.7,
+      "x": 2793298.3,
+      "y": 810345.2
+    },
+    {
+      "alcaldia": "Iztapalapa",
+      "area_population": 40767,
+      "cannibalized_share": 0.135,
+      "cvegeo_ageb": "0900700014289",
+      "most_affected_stores": [
+        {
+          "daily_units_lost": 92.1,
+          "store_id": "S076"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S073"
+        },
+        {
+          "daily_units_lost": 0.0,
+          "store_id": "S072"
+        }
+      ],
+      "nearest_store": "S076",
+      "nearest_store_m": 2629.0,
+      "net_mxn_year": 1302200.0,
+      "net_units_day": 591.3,
+      "own_units_day": 683.4,
+      "rank": 10,
+      "taken_from_neighbours_units_day": 92.1,
+      "x": 2817189.8,
+      "y": 817816.5
+    }
+  ]
+}

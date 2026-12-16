@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedido sugerido · datos ficticios</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="banner" role="note" id="fictitious">
+    <strong>DATOS FICTICIOS</strong> · las tiendas, ventas y pedidos son inventados; el mapa y el censo son de INEGI.
+  </div>
+  <header>
+    <h1>Pedido sugerido</h1>
+    <nav aria-label="Vistas" id="views">
+      <button data-view="pedido" aria-current="page">Pedido del día</button>
+      <button data-view="nueva">Tienda nueva</button>
+      <button data-view="region">Vista regional</button>
+    </nav>
+  </header>
+  <main id="main" aria-live="polite"></main>
+  <footer><span id="saved-where"></span></footer>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 """INEGI geography for Mexico City: download, derived tables, store placement, area checks.
 
-Usage: python -m demand_planner.geo {download|prepare|stores|check [csv]|validate gpkg csv|provenance csv out}
+Usage: python -m demand_planner.geo
+{download|prepare|stores|check [csv]|validate gpkg csv|provenance csv out|sites nearest out}
 """
 
 from __future__ import annotations
@@ -340,6 +341,39 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+SITE_COLUMNS = [
+    "cvegeo_ageb", "alcaldia", "x", "y", "nearest_store", "nearest_store_m", "pobtot", "p_15ymas", "graproes",
+    "tvivhab", "vph_autom", "n_abarrotes", "n_minisuper",
+]  # fmt: skip
+
+
+def sites(nearest_csv: Path, out_csv: Path) -> None:
+    """Join census and DENUE counts onto QGIS's candidate points (one per urban AGEB) and check the table is whole."""
+    points = pd.read_csv(nearest_csv, dtype={"cvegeo_ageb": str}).rename(columns={"X": "x", "Y": "y"})
+    census = pd.read_csv(DERIVED / "census_ageb.csv", dtype={"CVEGEO": str})
+    census.columns = [c.lower() if c != "CVEGEO" else "cvegeo_ageb" for c in census.columns]
+    census = census.rename(columns={"mun_name": "alcaldia"})
+    competitors = pd.read_csv(GEO / "competitors_by_ageb.csv", dtype={"cvegeo_ageb": str}).rename(
+        columns={"abarrotes_461110": "n_abarrotes", "minisuper_462112": "n_minisuper"}
+    )
+    table = (
+        points.merge(
+            census[["cvegeo_ageb", "alcaldia", "pobtot", "p_15ymas", "graproes", "tvivhab", "vph_autom"]], how="left"
+        )
+        .merge(competitors, how="left")
+        .sort_values("cvegeo_ageb")
+    )
+    stores = pd.read_csv(GEO / "trade_areas.csv")
+    if len(table) != 2431 or table["cvegeo_ageb"].duplicated().any():
+        raise SystemExit(f"expected one candidate per each of the 2,431 AGEBs, got {len(table)}")
+    if table[["pobtot", "n_abarrotes", "n_minisuper", "nearest_store_m"]].isna().any().any():
+        raise SystemExit("a candidate lacks census, competitor or nearest-store values")
+    if not set(table["nearest_store"]) <= set(stores["store_id"]):
+        raise SystemExit("a candidate's nearest store is not one of the chain's stores")
+    table[SITE_COLUMNS].round({"x": 1, "y": 1, "nearest_store_m": 1}).to_csv(out_csv, index=False)
+    print(f"{len(table)} candidate sites, {int(table['pobtot'].sum()):,} people")
+
+
 def main(argv: list[str]) -> None:
     cmd, args = (argv[1], argv[2:]) if len(argv) > 1 else ("", [])
     if cmd in ("download", "prepare", "stores") and not args:
@@ -349,6 +383,8 @@ def main(argv: list[str]) -> None:
         print("trade areas ok")
     elif cmd == "validate" and len(args) == 2:
         validate_geometry(Path(args[0]), Path(args[1]))
+    elif cmd == "sites" and len(args) == 2:
+        sites(Path(args[0]), Path(args[1]))
     elif cmd == "provenance" and len(args) == 2:
         provenance(Path(args[0]), Path(args[1]))
     else:

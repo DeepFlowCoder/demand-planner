@@ -1,0 +1,1254 @@
+{
+  "by_store": [
+    {
+      "alcaldia": "Iztapalapa",
+      "lightgbm-area": {
+        "abs_error": 7447.63,
+        "demand": 17437.0,
+        "error": -5723.45,
+        "holding_mxn": 408.43,
+        "lost_mxn": 6489.11,
+        "waste_mxn": 895.75
+      },
+      "lightgbm-no-area": {
+        "abs_error": 8606.18,
+        "demand": 17437.0,
+        "error": -7640.73,
+        "holding_mxn": 371.81,
+        "lost_mxn": 8422.14,
+        "waste_mxn": 714.15
+      },
+      "opened": "2025-01-23",
+      "similar-stores": {
+        "abs_error": 6281.38,
+        "demand": 17437.0,
+        "error": 265.64,
+        "holding_mxn": 487.42,
+        "lost_mxn": 4529.68,
+        "waste_mxn": 3337.5
+      },
+      "store_id": "S068"
+    },
+    {
+      "alcaldia": "Benito Ju\u00e1rez",
+      "lightgbm-area": {
+        "abs_error": 3843.63,
+        "demand": 5185.0,
+        "error": 2865.37,
+        "holding_mxn": 562.21,
+        "lost_mxn": 541.23,
+        "waste_mxn": 5236.01
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5138.12,
+        "demand": 5185.0,
+        "error": 4546.97,
+        "holding_mxn": 618.5,
+        "lost_mxn": 213.05,
+        "waste_mxn": 6193.44
+      },
+      "opened": "2025-01-27",
+      "similar-stores": {
+        "abs_error": 7431.14,
+        "demand": 5185.0,
+        "error": 7157.21,
+        "holding_mxn": 658.18,
+        "lost_mxn": 9.37,
+        "waste_mxn": 10483.56
+      },
+      "store_id": "S069"
+    },
+    {
+      "alcaldia": "Tlalpan",
+      "lightgbm-area": {
+        "abs_error": 3101.41,
+        "demand": 5803.0,
+        "error": 997.56,
+        "holding_mxn": 493.54,
+        "lost_mxn": 841.71,
+        "waste_mxn": 4748.68
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5191.04,
+        "demand": 5803.0,
+        "error": 4479.53,
+        "holding_mxn": 616.31,
+        "lost_mxn": 91.07,
+        "waste_mxn": 7005.2
+      },
+      "opened": "2025-02-16",
+      "similar-stores": {
+        "abs_error": 12690.37,
+        "demand": 5803.0,
+        "error": 12437.38,
+        "holding_mxn": 727.87,
+        "lost_mxn": 0.0,
+        "waste_mxn": 18269.02
+      },
+      "store_id": "S070"
+    },
+    {
+      "alcaldia": "Coyoac\u00e1n",
+      "lightgbm-area": {
+        "abs_error": 7580.15,
+        "demand": 6717.0,
+        "error": 7013.07,
+        "holding_mxn": 647.03,
+        "lost_mxn": 27.5,
+        "waste_mxn": 9840.38
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4729.09,
+        "demand": 6717.0,
+        "error": 3632.59,
+        "holding_mxn": 601.78,
+        "lost_mxn": 180.52,
+        "waste_mxn": 4985.39
+      },
+      "opened": "2025-02-25",
+      "similar-stores": {
+        "abs_error": 6378.11,
+        "demand": 6717.0,
+        "error": 5796.47,
+        "holding_mxn": 629.01,
+        "lost_mxn": 17.38,
+        "waste_mxn": 8068.78
+      },
+      "store_id": "S071"
+    },
+    {
+      "alcaldia": "Coyoac\u00e1n",
+      "lightgbm-area": {
+        "abs_error": 5003.92,
+        "demand": 13261.0,
+        "error": -1087.62,
+        "holding_mxn": 480.93,
+        "lost_mxn": 1564.28,
+        "waste_mxn": 2089.19
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5619.75,
+        "demand": 13261.0,
+        "error": -3689.51,
+        "holding_mxn": 445.81,
+        "lost_mxn": 2996.69,
+        "waste_mxn": 1709.88
+      },
+      "opened": "2025-03-10",
+      "similar-stores": {
+        "abs_error": 4872.8,
+        "demand": 13261.0,
+        "error": -751.22,
+        "holding_mxn": 492.45,
+        "lost_mxn": 1471.5,
+        "waste_mxn": 2323.95
+      },
+      "store_id": "S072"
+    },
+    {
+      "alcaldia": "Iztapalapa",
+      "lightgbm-area": {
+        "abs_error": 3780.97,
+        "demand": 7670.0,
+        "error": 1371.28,
+        "holding_mxn": 531.4,
+        "lost_mxn": 518.44,
+        "waste_mxn": 3554.83
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4010.86,
+        "demand": 7670.0,
+        "error": 1797.45,
+        "holding_mxn": 548.24,
+        "lost_mxn": 701.23,
+        "waste_mxn": 3404.47
+      },
+      "opened": "2025-03-30",
+      "similar-stores": {
+        "abs_error": 10544.06,
+        "demand": 7670.0,
+        "error": 10054.53,
+        "holding_mxn": 691.8,
+        "lost_mxn": 67.52,
+        "waste_mxn": 14661.41
+      },
+      "store_id": "S073"
+    },
+    {
+      "alcaldia": "Miguel Hidalgo",
+      "lightgbm-area": {
+        "abs_error": 4549.22,
+        "demand": 11780.0,
+        "error": -1057.96,
+        "holding_mxn": 490.17,
+        "lost_mxn": 1303.91,
+        "waste_mxn": 2085.67
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4728.3,
+        "demand": 11780.0,
+        "error": -2099.95,
+        "holding_mxn": 487.34,
+        "lost_mxn": 1840.55,
+        "waste_mxn": 1988.53
+      },
+      "opened": "2025-04-06",
+      "similar-stores": {
+        "abs_error": 6703.21,
+        "demand": 11780.0,
+        "error": 4680.92,
+        "holding_mxn": 592.97,
+        "lost_mxn": 339.1,
+        "waste_mxn": 4691.29
+      },
+      "store_id": "S074"
+    },
+    {
+      "alcaldia": "\u00c1lvaro Obreg\u00f3n",
+      "lightgbm-area": {
+        "abs_error": 6423.61,
+        "demand": 6963.0,
+        "error": 5789.57,
+        "holding_mxn": 616.17,
+        "lost_mxn": 55.29,
+        "waste_mxn": 7230.59
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4005.56,
+        "demand": 6963.0,
+        "error": 2180.64,
+        "holding_mxn": 561.54,
+        "lost_mxn": 558.8,
+        "waste_mxn": 4684.31
+      },
+      "opened": "2025-05-01",
+      "similar-stores": {
+        "abs_error": 8612.42,
+        "demand": 6963.0,
+        "error": 8136.27,
+        "holding_mxn": 649.77,
+        "lost_mxn": 26.09,
+        "waste_mxn": 11223.95
+      },
+      "store_id": "S075"
+    },
+    {
+      "alcaldia": "Iztapalapa",
+      "lightgbm-area": {
+        "abs_error": 2949.2,
+        "demand": 6032.0,
+        "error": -642.57,
+        "holding_mxn": 446.0,
+        "lost_mxn": 2430.56,
+        "waste_mxn": 2726.33
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4633.09,
+        "demand": 6032.0,
+        "error": 3693.86,
+        "holding_mxn": 586.11,
+        "lost_mxn": 278.03,
+        "waste_mxn": 5004.88
+      },
+      "opened": "2025-05-08",
+      "similar-stores": {
+        "abs_error": 11982.61,
+        "demand": 6032.0,
+        "error": 11693.23,
+        "holding_mxn": 691.22,
+        "lost_mxn": 0.0,
+        "waste_mxn": 16464.88
+      },
+      "store_id": "S076"
+    },
+    {
+      "alcaldia": "Tlalpan",
+      "lightgbm-area": {
+        "abs_error": 3874.0,
+        "demand": 6998.0,
+        "error": 1593.12,
+        "holding_mxn": 531.75,
+        "lost_mxn": 463.45,
+        "waste_mxn": 4086.46
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4319.16,
+        "demand": 6998.0,
+        "error": 2678.39,
+        "holding_mxn": 574.22,
+        "lost_mxn": 351.56,
+        "waste_mxn": 5238.77
+      },
+      "opened": "2025-05-22",
+      "similar-stores": {
+        "abs_error": 11911.06,
+        "demand": 6998.0,
+        "error": 11418.25,
+        "holding_mxn": 689.19,
+        "lost_mxn": 18.33,
+        "waste_mxn": 15809.26
+      },
+      "store_id": "S077"
+    },
+    {
+      "alcaldia": "Xochimilco",
+      "lightgbm-area": {
+        "abs_error": 3184.92,
+        "demand": 6538.0,
+        "error": -1005.22,
+        "holding_mxn": 432.25,
+        "lost_mxn": 2961.92,
+        "waste_mxn": 2832.19
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4113.57,
+        "demand": 6538.0,
+        "error": 2465.22,
+        "holding_mxn": 561.36,
+        "lost_mxn": 526.62,
+        "waste_mxn": 4872.43
+      },
+      "opened": "2025-05-30",
+      "similar-stores": {
+        "abs_error": 12470.98,
+        "demand": 6538.0,
+        "error": 12065.42,
+        "holding_mxn": 692.57,
+        "lost_mxn": 0.0,
+        "waste_mxn": 15518.73
+      },
+      "store_id": "S078"
+    },
+    {
+      "alcaldia": "Tlalpan",
+      "lightgbm-area": {
+        "abs_error": 4686.75,
+        "demand": 11618.0,
+        "error": 365.69,
+        "holding_mxn": 517.55,
+        "lost_mxn": 710.18,
+        "waste_mxn": 2946.1
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4980.06,
+        "demand": 11618.0,
+        "error": -3016.75,
+        "holding_mxn": 457.97,
+        "lost_mxn": 1965.78,
+        "waste_mxn": 1677.86
+      },
+      "opened": "2025-06-08",
+      "similar-stores": {
+        "abs_error": 8392.06,
+        "demand": 11618.0,
+        "error": 6840.43,
+        "holding_mxn": 615.33,
+        "lost_mxn": 399.02,
+        "waste_mxn": 9584.95
+      },
+      "store_id": "S079"
+    },
+    {
+      "alcaldia": "Azcapotzalco",
+      "lightgbm-area": {
+        "abs_error": 4691.56,
+        "demand": 11517.0,
+        "error": -1830.89,
+        "holding_mxn": 476.43,
+        "lost_mxn": 1579.3,
+        "waste_mxn": 1991.83
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4928.77,
+        "demand": 11517.0,
+        "error": -2915.75,
+        "holding_mxn": 459.38,
+        "lost_mxn": 2209.71,
+        "waste_mxn": 1801.56
+      },
+      "opened": "2025-06-08",
+      "similar-stores": {
+        "abs_error": 11229.19,
+        "demand": 11517.0,
+        "error": 9789.46,
+        "holding_mxn": 644.27,
+        "lost_mxn": 539.02,
+        "waste_mxn": 13312.84
+      },
+      "store_id": "S080"
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "lightgbm-area": {
+        "abs_error": 6099.04,
+        "demand": 16619.0,
+        "error": -3060.83,
+        "holding_mxn": 439.3,
+        "lost_mxn": 4428.92,
+        "waste_mxn": 1522.02
+      },
+      "lightgbm-no-area": {
+        "abs_error": 8550.3,
+        "demand": 16619.0,
+        "error": -7815.14,
+        "holding_mxn": 369.28,
+        "lost_mxn": 8073.08,
+        "waste_mxn": 828.4
+      },
+      "opened": "2025-08-25",
+      "similar-stores": {
+        "abs_error": 6139.08,
+        "demand": 16619.0,
+        "error": -3525.28,
+        "holding_mxn": 436.53,
+        "lost_mxn": 4930.34,
+        "waste_mxn": 1460.1
+      },
+      "store_id": "S081"
+    },
+    {
+      "alcaldia": "Coyoac\u00e1n",
+      "lightgbm-area": {
+        "abs_error": 5152.83,
+        "demand": 13369.0,
+        "error": 76.99,
+        "holding_mxn": 520.91,
+        "lost_mxn": 1283.57,
+        "waste_mxn": 2940.73
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5791.2,
+        "demand": 13369.0,
+        "error": -3834.7,
+        "holding_mxn": 450.24,
+        "lost_mxn": 2573.27,
+        "waste_mxn": 1618.19
+      },
+      "opened": "2025-10-12",
+      "similar-stores": {
+        "abs_error": 5026.11,
+        "demand": 13369.0,
+        "error": -580.84,
+        "holding_mxn": 509.51,
+        "lost_mxn": 1450.35,
+        "waste_mxn": 2487.06
+      },
+      "store_id": "S082"
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "lightgbm-area": {
+        "abs_error": 6506.18,
+        "demand": 16675.0,
+        "error": -3067.86,
+        "holding_mxn": 469.25,
+        "lost_mxn": 5808.93,
+        "waste_mxn": 1373.45
+      },
+      "lightgbm-no-area": {
+        "abs_error": 8479.12,
+        "demand": 16675.0,
+        "error": -7362.83,
+        "holding_mxn": 397.9,
+        "lost_mxn": 9120.16,
+        "waste_mxn": 759.17
+      },
+      "opened": "2025-11-26",
+      "similar-stores": {
+        "abs_error": 6611.15,
+        "demand": 16675.0,
+        "error": -3469.92,
+        "holding_mxn": 464.24,
+        "lost_mxn": 6070.57,
+        "waste_mxn": 1378.84
+      },
+      "store_id": "S083"
+    },
+    {
+      "alcaldia": "Azcapotzalco",
+      "lightgbm-area": {
+        "abs_error": 4680.07,
+        "demand": 10572.0,
+        "error": -2663.71,
+        "holding_mxn": 427.57,
+        "lost_mxn": 2386.4,
+        "waste_mxn": 2360.42
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4687.24,
+        "demand": 10572.0,
+        "error": 730.55,
+        "holding_mxn": 534.9,
+        "lost_mxn": 609.37,
+        "waste_mxn": 3444.12
+      },
+      "opened": "2025-12-01",
+      "similar-stores": {
+        "abs_error": 11511.57,
+        "demand": 10572.0,
+        "error": 10290.93,
+        "holding_mxn": 642.5,
+        "lost_mxn": 252.74,
+        "waste_mxn": 13951.52
+      },
+      "store_id": "S084"
+    },
+    {
+      "alcaldia": "Venustiano Carranza",
+      "lightgbm-area": {
+        "abs_error": 4964.51,
+        "demand": 8218.0,
+        "error": 3045.93,
+        "holding_mxn": 570.0,
+        "lost_mxn": 164.14,
+        "waste_mxn": 4416.58
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4749.75,
+        "demand": 8218.0,
+        "error": 2534.24,
+        "holding_mxn": 564.31,
+        "lost_mxn": 252.37,
+        "waste_mxn": 4289.94
+      },
+      "opened": "2025-12-05",
+      "similar-stores": {
+        "abs_error": 10280.81,
+        "demand": 8218.0,
+        "error": 9583.81,
+        "holding_mxn": 658.76,
+        "lost_mxn": 57.15,
+        "waste_mxn": 13402.11
+      },
+      "store_id": "S085"
+    },
+    {
+      "alcaldia": "Iztapalapa",
+      "lightgbm-area": {
+        "abs_error": 6408.2,
+        "demand": 14297.0,
+        "error": -4635.47,
+        "holding_mxn": 426.48,
+        "lost_mxn": 4465.01,
+        "waste_mxn": 1902.56
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5555.86,
+        "demand": 14297.0,
+        "error": -2049.53,
+        "holding_mxn": 490.17,
+        "lost_mxn": 3137.54,
+        "waste_mxn": 1995.96
+      },
+      "opened": "2026-01-01",
+      "similar-stores": {
+        "abs_error": 6964.68,
+        "demand": 14297.0,
+        "error": 3226.26,
+        "holding_mxn": 550.68,
+        "lost_mxn": 2102.03,
+        "waste_mxn": 5627.37
+      },
+      "store_id": "S086"
+    },
+    {
+      "alcaldia": "Iztapalapa",
+      "lightgbm-area": {
+        "abs_error": 5604.25,
+        "demand": 6548.0,
+        "error": 4630.48,
+        "holding_mxn": 589.12,
+        "lost_mxn": 20.04,
+        "waste_mxn": 5951.55
+      },
+      "lightgbm-no-area": {
+        "abs_error": 6561.91,
+        "demand": 6548.0,
+        "error": 5855.83,
+        "holding_mxn": 632.22,
+        "lost_mxn": 25.84,
+        "waste_mxn": 7903.54
+      },
+      "opened": "2026-01-10",
+      "similar-stores": {
+        "abs_error": 11357.21,
+        "demand": 6548.0,
+        "error": 10975.26,
+        "holding_mxn": 698.89,
+        "lost_mxn": 8.44,
+        "waste_mxn": 16077.53
+      },
+      "store_id": "S087"
+    },
+    {
+      "alcaldia": "Cuauht\u00e9moc",
+      "lightgbm-area": {
+        "abs_error": 5364.97,
+        "demand": 14451.0,
+        "error": -2529.56,
+        "holding_mxn": 455.82,
+        "lost_mxn": 2907.49,
+        "waste_mxn": 1107.85
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5299.8,
+        "demand": 14451.0,
+        "error": -2150.41,
+        "holding_mxn": 482.21,
+        "lost_mxn": 2584.06,
+        "waste_mxn": 1180.8
+      },
+      "opened": "2026-01-16",
+      "similar-stores": {
+        "abs_error": 5416.85,
+        "demand": 14451.0,
+        "error": -2282.85,
+        "holding_mxn": 501.53,
+        "lost_mxn": 2807.16,
+        "waste_mxn": 1289.45
+      },
+      "store_id": "S088"
+    },
+    {
+      "alcaldia": "Gustavo A. Madero",
+      "lightgbm-area": {
+        "abs_error": 8916.94,
+        "demand": 6426.0,
+        "error": 8548.78,
+        "holding_mxn": 667.96,
+        "lost_mxn": 12.22,
+        "waste_mxn": 10816.43
+      },
+      "lightgbm-no-area": {
+        "abs_error": 6457.34,
+        "demand": 6426.0,
+        "error": 5899.43,
+        "holding_mxn": 636.09,
+        "lost_mxn": 21.59,
+        "waste_mxn": 8257.3
+      },
+      "opened": "2026-01-23",
+      "similar-stores": {
+        "abs_error": 7429.39,
+        "demand": 6426.0,
+        "error": 7012.05,
+        "holding_mxn": 644.64,
+        "lost_mxn": 14.75,
+        "waste_mxn": 10223.32
+      },
+      "store_id": "S089"
+    },
+    {
+      "alcaldia": "\u00c1lvaro Obreg\u00f3n",
+      "lightgbm-area": {
+        "abs_error": 5363.39,
+        "demand": 6541.0,
+        "error": 4594.05,
+        "holding_mxn": 598.66,
+        "lost_mxn": 10.86,
+        "waste_mxn": 6062.18
+      },
+      "lightgbm-no-area": {
+        "abs_error": 6051.62,
+        "demand": 6541.0,
+        "error": 5377.6,
+        "holding_mxn": 632.91,
+        "lost_mxn": 31.1,
+        "waste_mxn": 7032.37
+      },
+      "opened": "2026-02-03",
+      "similar-stores": {
+        "abs_error": 8482.68,
+        "demand": 6541.0,
+        "error": 8093.88,
+        "holding_mxn": 660.31,
+        "lost_mxn": 0.0,
+        "waste_mxn": 10529.13
+      },
+      "store_id": "S090"
+    },
+    {
+      "alcaldia": "Venustiano Carranza",
+      "lightgbm-area": {
+        "abs_error": 5154.76,
+        "demand": 13167.0,
+        "error": 509.84,
+        "holding_mxn": 507.29,
+        "lost_mxn": 1421.47,
+        "waste_mxn": 2674.82
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5194.4,
+        "demand": 13167.0,
+        "error": -2445.54,
+        "holding_mxn": 467.28,
+        "lost_mxn": 1896.65,
+        "waste_mxn": 1639.38
+      },
+      "opened": "2026-03-09",
+      "similar-stores": {
+        "abs_error": 7222.79,
+        "demand": 13167.0,
+        "error": 4775.69,
+        "holding_mxn": 571.55,
+        "lost_mxn": 1203.82,
+        "waste_mxn": 7215.27
+      },
+      "store_id": "S091"
+    },
+    {
+      "alcaldia": "La Magdalena Contreras",
+      "lightgbm-area": {
+        "abs_error": 3232.85,
+        "demand": 6613.0,
+        "error": 785.21,
+        "holding_mxn": 494.38,
+        "lost_mxn": 962.06,
+        "waste_mxn": 3767.46
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5195.44,
+        "demand": 6613.0,
+        "error": 4242.1,
+        "holding_mxn": 602.92,
+        "lost_mxn": 132.37,
+        "waste_mxn": 6924.77
+      },
+      "opened": "2026-03-31",
+      "similar-stores": {
+        "abs_error": 9180.83,
+        "demand": 6613.0,
+        "error": 8766.27,
+        "holding_mxn": 693.75,
+        "lost_mxn": 0.0,
+        "waste_mxn": 11753.53
+      },
+      "store_id": "S092"
+    },
+    {
+      "alcaldia": "Iztapalapa",
+      "lightgbm-area": {
+        "abs_error": 5834.96,
+        "demand": 11121.0,
+        "error": 3375.8,
+        "holding_mxn": 567.56,
+        "lost_mxn": 367.53,
+        "waste_mxn": 4389.71
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4536.21,
+        "demand": 11121.0,
+        "error": -1047.96,
+        "holding_mxn": 502.68,
+        "lost_mxn": 1029.8,
+        "waste_mxn": 2066.73
+      },
+      "opened": "2026-04-06",
+      "similar-stores": {
+        "abs_error": 7963.52,
+        "demand": 11121.0,
+        "error": 6323.81,
+        "holding_mxn": 611.36,
+        "lost_mxn": 323.61,
+        "waste_mxn": 8476.84
+      },
+      "store_id": "S093"
+    },
+    {
+      "alcaldia": "Azcapotzalco",
+      "lightgbm-area": {
+        "abs_error": 6817.94,
+        "demand": 17550.0,
+        "error": -4538.22,
+        "holding_mxn": 424.5,
+        "lost_mxn": 4670.06,
+        "waste_mxn": 936.14
+      },
+      "lightgbm-no-area": {
+        "abs_error": 8438.93,
+        "demand": 17550.0,
+        "error": -7464.82,
+        "holding_mxn": 390.54,
+        "lost_mxn": 6764.49,
+        "waste_mxn": 831.71
+      },
+      "opened": "2026-04-18",
+      "similar-stores": {
+        "abs_error": 7424.47,
+        "demand": 17550.0,
+        "error": 2580.61,
+        "holding_mxn": 523.15,
+        "lost_mxn": 3293.28,
+        "waste_mxn": 4596.53
+      },
+      "store_id": "S094"
+    },
+    {
+      "alcaldia": "Coyoac\u00e1n",
+      "lightgbm-area": {
+        "abs_error": 6201.66,
+        "demand": 8094.0,
+        "error": 5097.36,
+        "holding_mxn": 595.54,
+        "lost_mxn": 30.64,
+        "waste_mxn": 8635.63
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4301.2,
+        "demand": 8094.0,
+        "error": 2114.63,
+        "holding_mxn": 544.15,
+        "lost_mxn": 100.7,
+        "waste_mxn": 5455.68
+      },
+      "opened": "2026-05-14",
+      "similar-stores": {
+        "abs_error": 6421.26,
+        "demand": 8094.0,
+        "error": 5460.02,
+        "holding_mxn": 607.71,
+        "lost_mxn": 10.26,
+        "waste_mxn": 9435.25
+      },
+      "store_id": "S095"
+    },
+    {
+      "alcaldia": "Azcapotzalco",
+      "lightgbm-area": {
+        "abs_error": 7284.8,
+        "demand": 17241.0,
+        "error": -5104.64,
+        "holding_mxn": 434.6,
+        "lost_mxn": 5834.58,
+        "waste_mxn": 1349.02
+      },
+      "lightgbm-no-area": {
+        "abs_error": 8290.69,
+        "demand": 17241.0,
+        "error": -7197.22,
+        "holding_mxn": 397.97,
+        "lost_mxn": 7356.4,
+        "waste_mxn": 1264.63
+      },
+      "opened": "2026-06-17",
+      "similar-stores": {
+        "abs_error": 7441.08,
+        "demand": 17241.0,
+        "error": 2475.9,
+        "holding_mxn": 540.42,
+        "lost_mxn": 4185.73,
+        "waste_mxn": 4999.32
+      },
+      "store_id": "S096"
+    },
+    {
+      "alcaldia": "Coyoac\u00e1n",
+      "lightgbm-area": {
+        "abs_error": 5366.12,
+        "demand": 13607.0,
+        "error": 515.97,
+        "holding_mxn": 518.6,
+        "lost_mxn": 1586.04,
+        "waste_mxn": 3536.39
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5671.15,
+        "demand": 13607.0,
+        "error": -3585.31,
+        "holding_mxn": 453.09,
+        "lost_mxn": 2574.72,
+        "waste_mxn": 1924.67
+      },
+      "opened": "2026-06-30",
+      "similar-stores": {
+        "abs_error": 5165.07,
+        "demand": 13607.0,
+        "error": 49.04,
+        "holding_mxn": 518.72,
+        "lost_mxn": 1665.32,
+        "waste_mxn": 2986.27
+      },
+      "store_id": "S097"
+    },
+    {
+      "alcaldia": "La Magdalena Contreras",
+      "lightgbm-area": {
+        "abs_error": 4339.71,
+        "demand": 8371.0,
+        "error": 2261.74,
+        "holding_mxn": 541.94,
+        "lost_mxn": 114.29,
+        "waste_mxn": 5615.41
+      },
+      "lightgbm-no-area": {
+        "abs_error": 5399.74,
+        "demand": 8371.0,
+        "error": 3817.59,
+        "holding_mxn": 585.55,
+        "lost_mxn": 181.13,
+        "waste_mxn": 7369.09
+      },
+      "opened": "2026-07-04",
+      "similar-stores": {
+        "abs_error": 7977.73,
+        "demand": 8371.0,
+        "error": 7317.73,
+        "holding_mxn": 641.93,
+        "lost_mxn": 21.9,
+        "waste_mxn": 10347.68
+      },
+      "store_id": "S098"
+    },
+    {
+      "alcaldia": "Iztacalco",
+      "lightgbm-area": {
+        "abs_error": 4576.03,
+        "demand": 11287.0,
+        "error": -869.83,
+        "holding_mxn": 483.87,
+        "lost_mxn": 1031.3,
+        "waste_mxn": 2900.49
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4778.58,
+        "demand": 11287.0,
+        "error": -440.8,
+        "holding_mxn": 506.86,
+        "lost_mxn": 1180.93,
+        "waste_mxn": 2815.54
+      },
+      "opened": "2026-07-13",
+      "similar-stores": {
+        "abs_error": 7144.52,
+        "demand": 11287.0,
+        "error": 4692.65,
+        "holding_mxn": 623.63,
+        "lost_mxn": 526.9,
+        "waste_mxn": 6279.81
+      },
+      "store_id": "S099"
+    },
+    {
+      "alcaldia": "Miguel Hidalgo",
+      "lightgbm-area": {
+        "abs_error": 4341.88,
+        "demand": 6379.0,
+        "error": 3082.7,
+        "holding_mxn": 570.52,
+        "lost_mxn": 143.0,
+        "waste_mxn": 5126.28
+      },
+      "lightgbm-no-area": {
+        "abs_error": 4710.07,
+        "demand": 6379.0,
+        "error": 3580.75,
+        "holding_mxn": 591.94,
+        "lost_mxn": 96.3,
+        "waste_mxn": 5364.04
+      },
+      "opened": "2026-08-10",
+      "similar-stores": {
+        "abs_error": 11440.27,
+        "demand": 6379.0,
+        "error": 11114.65,
+        "holding_mxn": 703.53,
+        "lost_mxn": 0.0,
+        "waste_mxn": 15390.9
+      },
+      "store_id": "S100"
+    }
+  ],
+  "categories": [
+    "refrescos",
+    "agua",
+    "botanas",
+    "pan",
+    "lacteos",
+    "abarrotes",
+    "limpieza",
+    "cuidado_personal"
+  ],
+  "differences": {
+    "lightgbm-area minus lightgbm-no-area": {
+      "bias": {
+        "ci95": [
+          -0.0201,
+          0.1485
+        ],
+        "value": 0.0692
+      },
+      "holding_mxn": {
+        "ci95": [
+          -902.4934,
+          493.0052
+        ],
+        "value": -185.8591
+      },
+      "lost_mxn": {
+        "ci95": [
+          -25905.4478,
+          2679.277
+        ],
+        "value": -10942.19
+      },
+      "total_mxn": {
+        "ci95": [
+          -24540.9455,
+          13165.4502
+        ],
+        "value": -5725.8191
+      },
+      "wape": {
+        "ci95": [
+          -0.0703,
+          0.0131
+        ],
+        "value": -0.0301
+      },
+      "waste_mxn": {
+        "ci95": [
+          -13415.92,
+          24722.9732
+        ],
+        "value": 5402.23
+      }
+    },
+    "lightgbm-area minus similar-stores": {
+      "bias": {
+        "ci95": [
+          -0.6889,
+          -0.3467
+        ],
+        "value": -0.5041
+      },
+      "holding_mxn": {
+        "ci95": [
+          -3987.4955,
+          -2279.4763
+        ],
+        "value": -3127.6825
+      },
+      "lost_mxn": {
+        "ci95": [
+          11739.71,
+          31088.1717
+        ],
+        "value": 20794.07
+      },
+      "total_mxn": {
+        "ci95": [
+          -204933.7361,
+          -107618.2965
+        ],
+        "value": -156342.4325
+      },
+      "wape": {
+        "ci95": [
+          -0.4519,
+          -0.1794
+        ],
+        "value": -0.2982
+      },
+      "waste_mxn": {
+        "ci95": [
+          -225167.9733,
+          -121603.413
+        ],
+        "value": -174008.82
+      }
+    },
+    "lightgbm-no-area minus similar-stores": {
+      "bias": {
+        "ci95": [
+          -0.6939,
+          -0.4666
+        ],
+        "value": -0.5733
+      },
+      "holding_mxn": {
+        "ci95": [
+          -3425.4785,
+          -2479.245
+        ],
+        "value": -2941.8234
+      },
+      "lost_mxn": {
+        "ci95": [
+          20154.6017,
+          45367.6338
+        ],
+        "value": 31736.26
+      },
+      "total_mxn": {
+        "ci95": [
+          -198240.1519,
+          -101168.1057
+        ],
+        "value": -150616.6134
+      },
+      "wape": {
+        "ci95": [
+          -0.4119,
+          -0.1474
+        ],
+        "value": -0.2681
+      },
+      "waste_mxn": {
+        "ci95": [
+          -219408.641,
+          -137439.3663
+        ],
+        "value": -179411.05
+      }
+    }
+  },
+  "first_days": 28,
+  "methods": {
+    "lightgbm-area": {
+      "bias": {
+        "ci95": [
+          -0.0566,
+          0.1848
+        ],
+        "value": 0.0543
+      },
+      "holding_mxn": {
+        "ci95": [
+          16170.078,
+          17718.3725
+        ],
+        "value": 16937.7133
+      },
+      "lost_mxn": {
+        "ci95": [
+          37050.8525,
+          80213.182
+        ],
+        "value": 57135.43
+      },
+      "total_mxn": {
+        "ci95": [
+          182948.5235,
+          222053.2453
+        ],
+        "value": 201722.2733
+      },
+      "wape": {
+        "ci95": [
+          0.4505,
+          0.5715
+        ],
+        "value": 0.5029
+      },
+      "waste_mxn": {
+        "ci95": [
+          100204.9492,
+          156108.8065
+        ],
+        "value": 127649.13
+      }
+    },
+    "lightgbm-no-area": {
+      "bias": {
+        "ci95": [
+          -0.1401,
+          0.1294
+        ],
+        "value": -0.0149
+      },
+      "holding_mxn": {
+        "ci95": [
+          16223.1044,
+          17986.388
+        ],
+        "value": 17123.5724
+      },
+      "lost_mxn": {
+        "ci95": [
+          41091.5143,
+          99860.0362
+        ],
+        "value": 68077.62
+      },
+      "total_mxn": {
+        "ci95": [
+          187709.9655,
+          229755.891
+        ],
+        "value": 207448.0924
+      },
+      "wape": {
+        "ci95": [
+          0.4873,
+          0.5873
+        ],
+        "value": 0.533
+      },
+      "waste_mxn": {
+        "ci95": [
+          95506.904,
+          148060.4665
+        ],
+        "value": 122246.9
+      }
+    },
+    "similar-stores": {
+      "bias": {
+        "ci95": [
+          0.3617,
+          0.793
+        ],
+        "value": 0.5584
+      },
+      "holding_mxn": {
+        "ci95": [
+          19169.5442,
+          20896.6672
+        ],
+        "value": 20065.3958
+      },
+      "lost_mxn": {
+        "ci95": [
+          19629.9775,
+          56321.126
+        ],
+        "value": 36341.36
+      },
+      "total_mxn": {
+        "ci95": [
+          312153.7336,
+          403398.5577
+        ],
+        "value": 358064.7058
+      },
+      "wape": {
+        "ci95": [
+          0.6534,
+          0.9837
+        ],
+        "value": 0.8011
+      },
+      "waste_mxn": {
+        "ci95": [
+          243369.6058,
+          357719.2525
+        ],
+        "value": 301657.95
+      }
+    }
+  },
+  "opened_from": "2025-01-01",
+  "opened_to": "2026-08-10",
+  "schema_version": 1,
+  "similar_stores_fell_back_to_chain": [
+    "S092",
+    "S098"
+  ],
+  "stores": 33,
+  "verdict": {
+    "lost_mxn": "no clear difference",
+    "total_mxn": "no clear difference",
+    "wape": "no clear difference",
+    "waste_mxn": "no clear difference"
+  }
+}

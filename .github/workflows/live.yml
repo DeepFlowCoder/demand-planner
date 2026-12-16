@@ -1,0 +1,25 @@
+name: live
+# Each night the fictitious chain lives one more day: the forecast made from the days before it is graded on it.
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  advance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - run: make live
+      - name: Keep the new day's scores
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/live.json
+          git diff --cached --quiet || git commit -m "chore(live): advance the chain to $(date -u +%F)"
+          git push

@@ -1,0 +1,168 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { DAY, STORE, fileText, firstLine, openOrder } from "./helpers.js";
+
+const data = (path) => JSON.parse(readFileSync(new URL(`../dist/data/${path}`, import.meta.url)));
+
+test("a manager repeats a day, edits a line with a reason, exports and sees what happened", async ({ page }) => {
+  await openOrder(page);
+  await expect(page.locator("#fictitious")).toBeVisible();
+
+  // The suggestion of the first snack line, read from the precomputed file, is what the page must show.
+  const index = data("index.json");
+  const payload = data(`stores/${STORE}.json`).days[DAY];
+  const position = index.products.findIndex((p) => p.supplier === "BOT");
+  const product = index.products[position];
+  const suggestedCases = payload.su[position] / product.case;
+  const row = firstLine(page);
+  await expect(row).toContainText(product.name);
+  await expect(row.locator("input.cases")).toHaveValue(String(suggestedCases));
+  const wasTotal = await page.locator("#total").textContent();
+
+  // A change without a reason cannot be saved.
+  const edited = suggestedCases + 2;
+  await row.locator("input.cases").fill(String(edited));
+  await expect(row).toContainText("Falta el motivo");
+  await expect(page.locator("#save")).toBeDisabled();
+  await expect(page.locator("#send")).toBeDisabled();
+
+  await row.locator("select").selectOption("Promoción");
+  await expect(row).not.toContainText("Falta el motivo");
+  await expect(page.locator("#save")).toBeEnabled();
+  const newTotal = await page.locator("#total").textContent();
+  expect(newTotal).not.toBe(wasTotal);
+  // Two more cases at unit cost raise the total by exactly 2 * case * cost.
+  const parse = (t) => Number(t.replace(/[^0-9.]/g, ""));
+  expect(parse(newTotal) - parse(wasTotal)).toBeCloseTo(2 * product.case * product.cost, 2);
+
+  // The breakdown explains every number.
+  await row.getByRole("button", { name: /Cómo se calculó/ }).click();
+  await expect(page.locator("tr.detail:not([hidden])")).toContainText("Más exhibición mínima 1");
+  await expect(page.locator("tr.detail:not([hidden])")).toContainText(
+    `nivel de servicio de este producto (${Math.round(product.level * 100)} de cada 100 días`,
+  );
+  await expect(page.locator("tr.detail:not([hidden])")).toContainText(`Tu pedido: ${edited * product.case} piezas`);
+
+  // CSV carries the edited quantity and the reason.
+  const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#csv").click()]);
+  expect(csv.suggestedFilename()).toBe(`pedido_${STORE}_${DAY}.csv`);
+  const csvText = (await fileText(csv, "utf8")).replace(/^\ufeff/, "");
+  expect(csvText).toContain("DATOS FICTICIOS");
+  expect(csvText).toContain(`${STORE},${DAY},BOT,${product.id},`);
+  expect(csvText).toContain(`${edited},${edited * product.case},Promoción`);
+
+  // PDF is a real document naming the store and the product.
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.locator("#pdf").click()]);
+  const pdfText = await fileText(pdf);
+  expect(pdfText.startsWith("%PDF-")).toBe(true);
+  expect(pdfText).toContain("DATOS FICTICIOS");
+  expect(pdfText).toContain(product.name);
+  // The edited quantity and the suggestion it replaced are both on the page.
+  expect(pdfText).toContain(`${edited} cajas de ${product.case} = ${edited * product.case} piezas, sugerido ${payload.su[position]}`);
+  if (process.env.SHOTS) writeFileSync(`${process.env.SHOTS}/pdf-text.txt`, pdfText);
+
+  // Sending saves and reveals what happened.
+  await page.locator("#send").click();
+  await expect(page.locator("#outcome")).toBeVisible();
+  await expect(page.locator("#outcome")).toContainText("Tus cambios: ");
+
+  // The edit survives a reload.
+  await openOrder(page);
+  await expect(firstLine(page).locator("input.cases")).toHaveValue(String(edited));
+  await expect(firstLine(page).locator("select")).toHaveValue("Promoción");
+  await expect(page.locator("#status")).toContainText("Pedido guardado antes");
+  await page.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/pedido-editado.png` : undefined });
+});
+
+test("negative or fractional cases and days outside the last 13 weeks are refused", async ({ page }) => {
+  await openOrder(page);
+  const row = firstLine(page);
+  const index = data("index.json");
+  const position = index.products.findIndex((p) => p.supplier === "BOT");
+  const product = index.products[position];
+  const suggestedAmount = (data(`stores/${STORE}.json`).days[DAY].su[position] * product.cost).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+  await row.locator("input.cases").fill("-1");
+  await expect(row).toContainText("entero de cajas");
+  // An invalid quantity is counted as the suggestion everywhere, not as zero.
+  await expect(row.locator("td.num").last()).toHaveText(suggestedAmount);
+  await expect(page.locator("#save")).toBeDisabled();
+  await row.locator("input.cases").fill("1.5");
+  await expect(row).toContainText("entero de cajas");
+
+  await page.locator("#day").fill("2026-01-05");
+  await expect(page.getByRole("alert").filter({ hasText: "últimas 13 semanas" })).toBeVisible();
+  await expect(page.locator("#day")).toHaveValue(DAY);
+});
+
+test("a supplier that does not deliver tomorrow is not ordered", async ({ page }) => {
+  await openOrder(page);
+  await page.getByRole("tab", { name: /Bebidas/ }).click();
+  await expect(page.locator(".notice").first()).toContainText("Hoy no se pide a Bebidas Ficticias");
+  await expect(page.locator("input.cases").first()).toBeDisabled();
+  await page.locator("tbody tr[data-product]").first().getByRole("button", { name: /Cómo se calculó/ }).click();
+  await expect(page.locator("tr.detail:not([hidden])")).toContainText("hasta su siguiente entrega programada");
+  await expect(page.locator("tr.detail:not([hidden])")).not.toContainText("después de la que llega mañana");
+});
+
+test("new-store mode shows the first order before opening; a mature store never does", async ({ page }) => {
+  await openOrder(page);
+  await expect(page.getByText("Primer pedido de")).toHaveCount(0);
+  await page.getByRole("button", { name: "Tienda nueva" }).click();
+  await expect(page.getByText(/Primer pedido de .*, hecho la tarde del/)).toBeVisible();
+  await expect(page.locator("#day")).toHaveCount(0);
+  await expect(page.locator("#fictitious")).toBeVisible();
+  const options = await page.locator("#store option").count();
+  expect(options).toBe(33);
+  await page.locator("tbody tr[data-product]").first().locator("input.cases").fill("9");
+  await expect(page.locator("tbody tr[data-product]").first()).toContainText("Falta el motivo");
+});
+
+test("the regional map draws stores, filters, and counts the visitor's own helpful changes", async ({ page }) => {
+  // Save one edit whose effect is computed by hand from the data: the first snack line, two cases more.
+  await openOrder(page);
+  const index = data("index.json");
+  const payload = data(`stores/${STORE}.json`).days[DAY];
+  const position = index.products.findIndex((p) => p.supplier === "BOT");
+  const product = index.products[position];
+  const base = payload.su[position];
+  const row = firstLine(page);
+  await row.locator("input.cases").fill(String(base / product.case + 2));
+  await row.locator("select").selectOption("Evento o fiesta cerca");
+  await page.locator("#save").click();
+  await expect(page.locator("#status")).toContainText("Pedido guardado");
+
+  // Worked by hand for this seeded line (P020: 24 pieces suggested, 72 ordered): the suggestion
+  // leaves 5.10 MXN of lost margin and leftovers, the edit 14.52 MXN, so the change hurt.
+  const expected = "0 ayudaron, 1 empeoraron";
+
+  await page.getByRole("button", { name: "Vista regional" }).click();
+  const map = page.locator("#map");
+  await expect(map).toHaveAttribute("data-ready", "true");
+  await expect(map).toHaveAttribute("data-stores", "100");
+  await expect(page.locator("#fictitious")).toBeVisible();
+  await expect(page.locator("#helped")).toContainText(`De 1 cambio(s) en 1 pedido(s), ${expected}`);
+  await expect(map.locator("canvas")).toBeVisible();
+  await expect(map).toHaveAttribute("data-drawn", "100");
+  await page.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/region-faltantes.png` : undefined, fullPage: true });
+
+  await page.locator("#metric").selectOption("waste");
+  await expect(page.locator("table[aria-label='Alcaldías'] thead")).toContainText("Merma");
+  await page.locator("#metric").selectOption("error");
+  await expect(page.locator("table[aria-label='Alcaldías'] thead")).toContainText("Error del pronóstico");
+
+  await page.locator("#borough").selectOption("Iztapalapa");
+  await expect(map).toHaveAttribute("data-stores", "22");
+  await expect(page.locator("table[aria-label='Alcaldías'] tbody tr")).toHaveCount(1);
+  const errorCell = page.locator("table[aria-label='Alcaldías'] tbody td").nth(2);
+  await expect(errorCell).toHaveText("-15 %"); // 22 stores pooled: forecast over true demand minus one, worked out from the data
+  await page.locator("#only-new").check();
+  await expect(map).toHaveAttribute("data-stores", "6");
+  await expect(errorCell).toHaveText("-11 %"); // the same borough re-pooled over its 6 stores opened since 2025
+  await page.locator("#only-new").uncheck();
+  await page.locator("#borough").selectOption("Azcapotzalco");
+  await expect(page.locator("#helped")).toContainText("Todavía no has guardado cambios: 0 de 0 ayudaron");
+  await page.locator("#borough").selectOption("");
+  await page.locator("#only-new").check();
+  await expect(map).toHaveAttribute("data-drawn", "33");
+  await page.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/region-error.png` : undefined, fullPage: true });
+});

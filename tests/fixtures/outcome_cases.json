@@ -1,0 +1,17 @@
+[
+  {"why": "demand above supply plus the order: 2 units short at 5 MXN margin",
+   "supply": 6, "units": 12, "demand": 20, "horizon": 2, "margin": 5, "unit_cost": 10, "life": 4,
+   "expect": {"sold": 18, "lost": 2, "leftover": 0, "cost": 10}},
+  {"why": "8 left over, half of them assumed to expire (horizon 2 of life 4): 8 * 10 * 0.5",
+   "supply": 6, "units": 12, "demand": 10, "horizon": 2, "margin": 5, "unit_cost": 10, "life": 4,
+   "expect": {"sold": 10, "lost": 0, "leftover": 8, "cost": 40}},
+  {"why": "bread with a daily delivery and a 2-day life: the whole leftover share is capped at 1",
+   "supply": 0, "units": 6, "demand": 2, "horizon": 3, "margin": 2, "unit_cost": 4, "life": 2,
+   "expect": {"sold": 2, "lost": 0, "leftover": 4, "cost": 16}},
+  {"why": "a shelf-stable product: 4 leftover units cost 4 * 10 * (2 / 400)",
+   "supply": 10, "units": 0, "demand": 6, "horizon": 2, "margin": 5, "unit_cost": 10, "life": 400,
+   "expect": {"sold": 6, "lost": 0, "leftover": 4, "cost": 0.2}},
+  {"why": "no order and no stock: all demand is lost margin",
+   "supply": 0, "units": 0, "demand": 3, "horizon": 1, "margin": 7, "unit_cost": 10, "life": 30,
+   "expect": {"sold": 0, "lost": 3, "leftover": 0, "cost": 21}}
+]

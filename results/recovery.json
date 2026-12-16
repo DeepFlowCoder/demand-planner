@@ -1,0 +1,531 @@
+{
+  "area_features": [
+    "pobtot",
+    "p_15ymas_share",
+    "graproes",
+    "cars_per_home",
+    "n_abarrotes",
+    "n_minisuper",
+    "area_km2"
+  ],
+  "control_shuffled_areas": {
+    "autos": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": null,
+          "learned_range": 0.4683,
+          "mean_abs_error": 0.0391,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "agua": {
+          "correlation": 0.0641,
+          "learned_range": 0.5575,
+          "mean_abs_error": 0.0731,
+          "slope": 0.0895,
+          "true_range": 0.2313
+        },
+        "botanas": {
+          "correlation": 0.0303,
+          "learned_range": 0.5887,
+          "mean_abs_error": 0.0719,
+          "slope": 0.0432,
+          "true_range": 0.2313
+        },
+        "cuidado_personal": {
+          "correlation": null,
+          "learned_range": 0.3903,
+          "mean_abs_error": 0.0355,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "lacteos": {
+          "correlation": null,
+          "learned_range": 0.5648,
+          "mean_abs_error": 0.0476,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "limpieza": {
+          "correlation": null,
+          "learned_range": 0.3462,
+          "mean_abs_error": 0.0324,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "pan": {
+          "correlation": null,
+          "learned_range": 0.6022,
+          "mean_abs_error": 0.0502,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "refrescos": {
+          "correlation": 0.0384,
+          "learned_range": 0.5474,
+          "mean_abs_error": 0.0688,
+          "slope": 0.0536,
+          "true_range": 0.2313
+        }
+      },
+      "categories_with_true_effect": 3,
+      "definition": "vph_autom / tvivhab",
+      "mean_abs_error_all_categories": 0.0523,
+      "mean_correlation": 0.0443
+    },
+    "competidores": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": 0.0628,
+          "learned_range": 0.6139,
+          "mean_abs_error": 0.4402,
+          "slope": 0.0124,
+          "true_range": 2.3501
+        },
+        "agua": {
+          "correlation": 0.0044,
+          "learned_range": 0.7752,
+          "mean_abs_error": 0.4512,
+          "slope": 0.0011,
+          "true_range": 2.3501
+        },
+        "botanas": {
+          "correlation": 0.0569,
+          "learned_range": 0.8889,
+          "mean_abs_error": 0.4442,
+          "slope": 0.014,
+          "true_range": 2.3501
+        },
+        "cuidado_personal": {
+          "correlation": 0.0491,
+          "learned_range": 0.5126,
+          "mean_abs_error": 0.4383,
+          "slope": 0.0089,
+          "true_range": 2.3501
+        },
+        "lacteos": {
+          "correlation": 0.0587,
+          "learned_range": 0.8737,
+          "mean_abs_error": 0.4443,
+          "slope": 0.0147,
+          "true_range": 2.3501
+        },
+        "limpieza": {
+          "correlation": 0.0403,
+          "learned_range": 0.4663,
+          "mean_abs_error": 0.437,
+          "slope": 0.0064,
+          "true_range": 2.3501
+        },
+        "pan": {
+          "correlation": 0.0394,
+          "learned_range": 0.9846,
+          "mean_abs_error": 0.4468,
+          "slope": 0.0103,
+          "true_range": 2.3501
+        },
+        "refrescos": {
+          "correlation": 0.0273,
+          "learned_range": 0.9394,
+          "mean_abs_error": 0.4458,
+          "slope": 0.0065,
+          "true_range": 2.3501
+        }
+      },
+      "categories_with_true_effect": 8,
+      "definition": "n_abarrotes + n_minisuper",
+      "mean_abs_error_all_categories": 0.4435,
+      "mean_correlation": 0.0424
+    },
+    "escolaridad": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": null,
+          "learned_range": 0.5134,
+          "mean_abs_error": 0.0389,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "agua": {
+          "correlation": null,
+          "learned_range": 0.6055,
+          "mean_abs_error": 0.0503,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "botanas": {
+          "correlation": -0.0373,
+          "learned_range": 0.5886,
+          "mean_abs_error": 0.0678,
+          "slope": -0.0942,
+          "true_range": 0.1575
+        },
+        "cuidado_personal": {
+          "correlation": 0.0475,
+          "learned_range": 0.5027,
+          "mean_abs_error": 0.0648,
+          "slope": 0.0559,
+          "true_range": 0.2286
+        },
+        "lacteos": {
+          "correlation": 0.0292,
+          "learned_range": 0.5938,
+          "mean_abs_error": 0.0784,
+          "slope": 0.0503,
+          "true_range": 0.2286
+        },
+        "limpieza": {
+          "correlation": null,
+          "learned_range": 0.4298,
+          "mean_abs_error": 0.0319,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "pan": {
+          "correlation": null,
+          "learned_range": 0.5931,
+          "mean_abs_error": 0.0533,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "refrescos": {
+          "correlation": -0.0413,
+          "learned_range": 0.591,
+          "mean_abs_error": 0.0667,
+          "slope": -0.103,
+          "true_range": 0.1575
+        }
+      },
+      "categories_with_true_effect": 4,
+      "definition": "graproes",
+      "mean_abs_error_all_categories": 0.0565,
+      "mean_correlation": -0.0005
+    },
+    "poblacion": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": -0.1659,
+          "learned_range": 0.8581,
+          "mean_abs_error": 0.3608,
+          "slope": -0.096,
+          "true_range": 1.8836
+        },
+        "agua": {
+          "correlation": -0.1727,
+          "learned_range": 1.0839,
+          "mean_abs_error": 0.3946,
+          "slope": -0.1215,
+          "true_range": 1.8836
+        },
+        "botanas": {
+          "correlation": -0.1633,
+          "learned_range": 0.9336,
+          "mean_abs_error": 0.3781,
+          "slope": -0.1059,
+          "true_range": 1.8836
+        },
+        "cuidado_personal": {
+          "correlation": -0.1852,
+          "learned_range": 0.8734,
+          "mean_abs_error": 0.3598,
+          "slope": -0.1075,
+          "true_range": 1.8836
+        },
+        "lacteos": {
+          "correlation": -0.1783,
+          "learned_range": 1.1426,
+          "mean_abs_error": 0.4012,
+          "slope": -0.1317,
+          "true_range": 1.8836
+        },
+        "limpieza": {
+          "correlation": -0.1822,
+          "learned_range": 0.7516,
+          "mean_abs_error": 0.3411,
+          "slope": -0.0909,
+          "true_range": 1.8836
+        },
+        "pan": {
+          "correlation": -0.1677,
+          "learned_range": 1.1296,
+          "mean_abs_error": 0.3986,
+          "slope": -0.1247,
+          "true_range": 1.8836
+        },
+        "refrescos": {
+          "correlation": -0.1576,
+          "learned_range": 0.8805,
+          "mean_abs_error": 0.3756,
+          "slope": -0.0979,
+          "true_range": 1.8836
+        }
+      },
+      "categories_with_true_effect": 8,
+      "definition": "pobtot",
+      "mean_abs_error_all_categories": 0.3762,
+      "mean_correlation": -0.1716
+    }
+  },
+  "effect": "log ratio of demand with the store's own value against the chain median, on held-out stores",
+  "schema_version": 1,
+  "stores": 100,
+  "variables": {
+    "autos": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": null,
+          "learned_range": 0.3079,
+          "mean_abs_error": 0.0398,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "agua": {
+          "correlation": -0.1374,
+          "learned_range": 0.4131,
+          "mean_abs_error": 0.0715,
+          "slope": -0.1384,
+          "true_range": 0.2313
+        },
+        "botanas": {
+          "correlation": -0.2159,
+          "learned_range": 0.3836,
+          "mean_abs_error": 0.0724,
+          "slope": -0.211,
+          "true_range": 0.2313
+        },
+        "cuidado_personal": {
+          "correlation": null,
+          "learned_range": 0.3197,
+          "mean_abs_error": 0.0403,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "lacteos": {
+          "correlation": null,
+          "learned_range": 0.4092,
+          "mean_abs_error": 0.0501,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "limpieza": {
+          "correlation": null,
+          "learned_range": 0.2753,
+          "mean_abs_error": 0.0381,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "pan": {
+          "correlation": null,
+          "learned_range": 0.4405,
+          "mean_abs_error": 0.056,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "refrescos": {
+          "correlation": -0.1427,
+          "learned_range": 0.3863,
+          "mean_abs_error": 0.0662,
+          "slope": -0.1249,
+          "true_range": 0.2313
+        }
+      },
+      "categories_with_true_effect": 3,
+      "definition": "vph_autom / tvivhab",
+      "mean_abs_error_all_categories": 0.0543,
+      "mean_correlation": -0.1653
+    },
+    "competidores": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": 0.7554,
+          "learned_range": 0.6468,
+          "mean_abs_error": 0.3524,
+          "slope": 0.236,
+          "true_range": 2.3501
+        },
+        "agua": {
+          "correlation": 0.7636,
+          "learned_range": 0.7292,
+          "mean_abs_error": 0.3355,
+          "slope": 0.2794,
+          "true_range": 2.3501
+        },
+        "botanas": {
+          "correlation": 0.7366,
+          "learned_range": 0.6787,
+          "mean_abs_error": 0.3477,
+          "slope": 0.2404,
+          "true_range": 2.3501
+        },
+        "cuidado_personal": {
+          "correlation": 0.7888,
+          "learned_range": 0.6874,
+          "mean_abs_error": 0.3423,
+          "slope": 0.2651,
+          "true_range": 2.3501
+        },
+        "lacteos": {
+          "correlation": 0.7648,
+          "learned_range": 0.7626,
+          "mean_abs_error": 0.3324,
+          "slope": 0.2801,
+          "true_range": 2.3501
+        },
+        "limpieza": {
+          "correlation": 0.7763,
+          "learned_range": 0.6162,
+          "mean_abs_error": 0.3562,
+          "slope": 0.2298,
+          "true_range": 2.3501
+        },
+        "pan": {
+          "correlation": 0.7235,
+          "learned_range": 0.7234,
+          "mean_abs_error": 0.3478,
+          "slope": 0.2395,
+          "true_range": 2.3501
+        },
+        "refrescos": {
+          "correlation": 0.7279,
+          "learned_range": 0.6408,
+          "mean_abs_error": 0.3562,
+          "slope": 0.225,
+          "true_range": 2.3501
+        }
+      },
+      "categories_with_true_effect": 8,
+      "definition": "n_abarrotes + n_minisuper",
+      "mean_abs_error_all_categories": 0.3463,
+      "mean_correlation": 0.7546
+    },
+    "escolaridad": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": null,
+          "learned_range": 0.3334,
+          "mean_abs_error": 0.0431,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "agua": {
+          "correlation": null,
+          "learned_range": 0.3855,
+          "mean_abs_error": 0.0503,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "botanas": {
+          "correlation": 0.1132,
+          "learned_range": 0.442,
+          "mean_abs_error": 0.06,
+          "slope": 0.1896,
+          "true_range": 0.1575
+        },
+        "cuidado_personal": {
+          "correlation": 0.0753,
+          "learned_range": 0.3626,
+          "mean_abs_error": 0.0566,
+          "slope": 0.0838,
+          "true_range": 0.2286
+        },
+        "lacteos": {
+          "correlation": 0.1002,
+          "learned_range": 0.4336,
+          "mean_abs_error": 0.0668,
+          "slope": 0.1344,
+          "true_range": 0.2286
+        },
+        "limpieza": {
+          "correlation": null,
+          "learned_range": 0.3203,
+          "mean_abs_error": 0.0356,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "pan": {
+          "correlation": null,
+          "learned_range": 0.5361,
+          "mean_abs_error": 0.0551,
+          "slope": null,
+          "true_range": 0.0
+        },
+        "refrescos": {
+          "correlation": 0.1185,
+          "learned_range": 0.4464,
+          "mean_abs_error": 0.0575,
+          "slope": 0.1873,
+          "true_range": 0.1575
+        }
+      },
+      "categories_with_true_effect": 4,
+      "definition": "graproes",
+      "mean_abs_error_all_categories": 0.0531,
+      "mean_correlation": 0.1018
+    },
+    "poblacion": {
+      "by_category": {
+        "abarrotes": {
+          "correlation": 0.4842,
+          "learned_range": 0.8048,
+          "mean_abs_error": 0.2412,
+          "slope": 0.1629,
+          "true_range": 1.8836
+        },
+        "agua": {
+          "correlation": 0.5201,
+          "learned_range": 0.8587,
+          "mean_abs_error": 0.2368,
+          "slope": 0.1933,
+          "true_range": 1.8836
+        },
+        "botanas": {
+          "correlation": 0.5622,
+          "learned_range": 0.9465,
+          "mean_abs_error": 0.2296,
+          "slope": 0.2214,
+          "true_range": 1.8836
+        },
+        "cuidado_personal": {
+          "correlation": 0.4318,
+          "learned_range": 0.8972,
+          "mean_abs_error": 0.2499,
+          "slope": 0.1559,
+          "true_range": 1.8836
+        },
+        "lacteos": {
+          "correlation": 0.4902,
+          "learned_range": 0.9208,
+          "mean_abs_error": 0.2417,
+          "slope": 0.1934,
+          "true_range": 1.8836
+        },
+        "limpieza": {
+          "correlation": 0.4699,
+          "learned_range": 0.8508,
+          "mean_abs_error": 0.245,
+          "slope": 0.1561,
+          "true_range": 1.8836
+        },
+        "pan": {
+          "correlation": 0.5738,
+          "learned_range": 0.9863,
+          "mean_abs_error": 0.2247,
+          "slope": 0.2436,
+          "true_range": 1.8836
+        },
+        "refrescos": {
+          "correlation": 0.5824,
+          "learned_range": 0.8007,
+          "mean_abs_error": 0.2306,
+          "slope": 0.2011,
+          "true_range": 1.8836
+        }
+      },
+      "categories_with_true_effect": 8,
+      "definition": "pobtot",
+      "mean_abs_error_all_categories": 0.2374,
+      "mean_correlation": 0.5143
+    }
+  },
+  "window_days": 182
+}

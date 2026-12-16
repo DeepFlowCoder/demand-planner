@@ -24,12 +24,22 @@ class Config:
     end: str = "2026-11-30"
 
 
-def zone_effects(stores: pd.DataFrame) -> pd.DataFrame:
-    """Non-linear effect of the store's trade area, per category (rows are stores)."""
+def zone_reference(stores: pd.DataFrame) -> tuple[float, float]:
+    """The population and competitor level at which the area effects equal 1: the chain's medians."""
+    comp = stores["n_abarrotes"] + 3 * stores["n_minisuper"]
+    return float(np.median(stores["pobtot"])), float(np.median(comp))
+
+
+def zone_effects(stores: pd.DataFrame, reference: tuple[float, float] | None = None) -> pd.DataFrame:
+    """Non-linear effect of the store's trade area, per category (rows are stores).
+
+    `reference` fixes the medians the effects are measured against, so a counterfactual table that changes a
+    variable is read on the same scale as the real one.
+    """
+    pob_ref, comp_ref = reference or zone_reference(stores)
     pob = stores["pobtot"].to_numpy(float)
-    size = 2 * pob / (pob + np.median(pob))  # saturates: a 4x larger area sells about 1.6x, not 4x
+    size = 2 * pob / (pob + pob_ref)  # saturates: a 4x larger area sells about 1.6x, not 4x
     comp = (stores["n_abarrotes"] + 3 * stores["n_minisuper"]).to_numpy(float)
-    comp_ref = np.median(comp)
     comp_eff = 2 / (1 + (comp / comp_ref) ** 1.5)  # competitors bite harder past the median
     school = stores["graproes"].to_numpy(float)
     cars = (stores["vph_autom"] / stores["tvivhab"]).to_numpy(float)
@@ -77,7 +87,115 @@ def _cover_days() -> np.ndarray:
     return cover
 
 
+class Inventory:
+    """Stock by remaining life, the manager's smoothed sales estimate and the order in transit, one day at a time.
+
+    The history loop and the live chain both advance it with `day`, so a live day follows the same rules as a
+    simulated one.
+    """
+
+    def __init__(self, catalog: pd.DataFrame, n_stores: int) -> None:
+        n_p = len(catalog)
+        self.case = catalog["case_size"].to_numpy()[None, :]
+        life = catalog["shelf_life_days"].to_numpy()
+        self.perishable = life <= REMAINING_LIFE_BUCKETS
+        self.fresh_idx = np.where(
+            self.perishable, np.minimum(life, REMAINING_LIFE_BUCKETS) - 1, REMAINING_LIFE_BUCKETS - 1
+        )
+        self.capacity = catalog["shelf_capacity_units"].to_numpy()[None, :]
+        self.reference = catalog["category"].map(REFERENCE_RATE).to_numpy(float)
+        sup_index = catalog["supplier_id"].map({s: i for i, s in enumerate(SUPPLIERS["supplier_id"])}).to_numpy()
+        sup_days = [set(d) for d in SUPPLIERS["delivery_days"]]
+        delivers = np.array([[dw in sup_days[j] for j in range(len(sup_days))] for dw in range(7)])
+        cover = _cover_days()
+        self.sup_index, self.delivers, self.cover = sup_index, delivers, cover
+        self.stock = np.zeros((n_stores, n_p, REMAINING_LIFE_BUCKETS), dtype=np.int64)
+        self.est = np.tile(self.reference * 0.8, (n_stores, 1))  # chain default until the store has its own history
+        self.arriving = np.zeros((n_stores, n_p), dtype=np.int64)
+        self.sp = np.arange(n_stores)[:, None], np.arange(n_p)[None, :]
+        self.n_stores, self.n_products = n_stores, n_p
+
+    def _add_fresh(self, qty: np.ndarray) -> None:
+        self.stock[self.sp[0], self.sp[1], np.broadcast_to(self.fresh_idx, (self.n_stores, self.n_products))] += qty
+
+    def day(
+        self,
+        dow: int,
+        demand: np.ndarray,
+        is_open: np.ndarray,
+        starting: np.ndarray,
+        init_days: float,
+        order_noise: np.ndarray,
+        order_override: np.ndarray | None = None,
+    ) -> dict[str, np.ndarray]:
+        """Receive, sell, expire and order for one day; `order` is what arrives tomorrow.
+
+        `order_override` holds units a manager chose, NaN where the rule decides. Where the supplier does not
+        deliver tomorrow or the store is closed it is ignored, as the rule's own order would be.
+        """
+        initial = np.ceil(self.reference[None, :] * init_days / self.case) * self.case
+        init_qty = np.where(starting[:, None], initial, 0).astype(np.int64)
+        self._add_fresh(init_qty)
+        self._add_fresh(self.arriving)
+        received = self.arriving + init_qty
+        self.arriving = np.zeros_like(self.arriving)
+
+        open_now = is_open[:, None]
+        d = demand.astype(np.int64)
+        avail = self.stock.sum(-1)
+        sold = np.minimum(d, avail)
+        # First-expired-first-out: consume the oldest buckets first.
+        cum = np.cumsum(self.stock, axis=-1)
+        self.stock -= np.clip(sold[..., None] - (cum - self.stock), 0, self.stock)
+
+        waste = np.where(self.perishable[None, :], self.stock[..., 0], 0)
+        shifted = np.zeros_like(self.stock)
+        shifted[..., :-1] = self.stock[..., 1:]
+        self.stock = np.where((~self.perishable)[None, :, None], self.stock, shifted)
+        on_hand = self.stock.sum(-1)
+
+        self.est = np.where(open_now, self.est + ESTIMATE_SMOOTHING * (sold - self.est), self.est)
+        tomorrow = (dow + LEAD_TIME_DAYS) % 7
+        # Today's order for tomorrow's delivery, only where the supplier delivers tomorrow.
+        deliver_tomorrow = self.delivers[tomorrow][self.sup_index][None, :]
+        cov = self.cover[tomorrow][self.sup_index][None, :]
+        target = self.est * (cov + 0.5) * order_noise
+        need = np.maximum(target - on_hand, 0)
+        qty = np.ceil(need / self.case) * self.case
+        room = np.floor(np.maximum(self.capacity - on_hand, 0) / self.case) * self.case
+        qty = np.minimum(qty, room).astype(np.int64)
+        if order_override is not None:
+            qty = np.where(np.isnan(order_override), qty, np.nan_to_num(order_override)).astype(np.int64)
+        qty = np.where(deliver_tomorrow & open_now, qty, 0)
+        self.arriving = qty
+        return {
+            "sold": sold,
+            "stockout": (d > avail) & open_now,
+            "eod": on_hand,
+            "waste": waste,
+            "received": received,
+            "order": qty,
+        }
+
+
+@dataclass
+class Chain:
+    """Everything the live chain needs to continue the simulation past `last`; advancing mutates it."""
+
+    cfg: Config
+    last: pd.Timestamp
+    stores: pd.DataFrame
+    catalog: pd.DataFrame
+    zone_p: np.ndarray
+    store_mult: np.ndarray
+    inventory: Inventory
+
+
 def simulate(stores: pd.DataFrame, catalog: pd.DataFrame, cfg: Config) -> dict[str, pd.DataFrame]:
+    return simulate_chain(stores, catalog, cfg)[0]
+
+
+def simulate_chain(stores: pd.DataFrame, catalog: pd.DataFrame, cfg: Config) -> tuple[dict[str, pd.DataFrame], Chain]:
     rng = np.random.default_rng(cfg.seed)
     dates = pd.date_range(cfg.start, cfg.end)
     n_d, n_s, n_p = len(dates), len(stores), len(catalog)
@@ -115,79 +233,22 @@ def simulate(stores: pd.DataFrame, catalog: pd.DataFrame, cfg: Config) -> dict[s
     demand = rng.poisson(lam * gamma).astype(np.int32)
 
     # ---- inventory with a simple order-up-to rule -------------------------------------------
-    case = catalog["case_size"].to_numpy()[None, :]
-    life = catalog["shelf_life_days"].to_numpy()
-    perishable = life <= REMAINING_LIFE_BUCKETS
-    fresh_idx = np.where(perishable, np.minimum(life, REMAINING_LIFE_BUCKETS) - 1, REMAINING_LIFE_BUCKETS - 1)
-    capacity = catalog["shelf_capacity_units"].to_numpy()[None, :]
-    sup_index = catalog["supplier_id"].map({s: i for i, s in enumerate(SUPPLIERS["supplier_id"])}).to_numpy()
-    sup_days = [set(d) for d in SUPPLIERS["delivery_days"]]
-    delivers = np.array([[dw in sup_days[j] for j in range(len(sup_days))] for dw in range(7)])
-    cover = _cover_days()
+    inventory = Inventory(catalog, n_s)
     order_noise = np.exp(rng.normal(0, ORDER_NOISE_SD, (n_d, n_s, n_p)))
-
-    stock = np.zeros((n_s, n_p, REMAINING_LIFE_BUCKETS), dtype=np.int64)
-    reference = catalog["category"].map(REFERENCE_RATE).to_numpy(float)
-    est = np.tile(reference * 0.8, (n_s, 1))  # chain default until the store has its own history
-    arriving = np.zeros((n_s, n_p), dtype=np.int64)
     rows = {
         k: np.zeros((n_d, n_s, n_p), dtype=np.int32)
         for k in ("sold", "stockout", "eod", "waste", "received", "ordered")
     }
-    sp = np.arange(n_s)[:, None], np.arange(n_p)[None, :]
-    long_life = ~perishable
-
-    def add_fresh(qty: np.ndarray, mask: np.ndarray) -> None:
-        qty = np.where(mask, qty, 0)
-        stock[sp[0], sp[1], np.broadcast_to(fresh_idx, (n_s, n_p))] += qty
-
     for t in range(n_d):
-        dow = dates[t].day_of_week
-        opening = (open_idx == t)[:, None]
-        # Opening stock is a chain template (about 3 days of the category's reference rate), not tailored.
-        init_days = 2.0 if t == 0 else 3.0
-        initial = np.ceil(reference[None, :] * init_days / case) * case
-        first_day = (open_idx <= 0)[:, None] if t == 0 else opening
-        init_qty = np.where(first_day, initial, 0).astype(np.int64)
-        add_fresh(init_qty, np.ones((n_s, n_p), bool))
-        add_fresh(arriving, np.ones((n_s, n_p), bool))
-        rows["received"][t] = arriving + init_qty
-        arriving = np.zeros((n_s, n_p), dtype=np.int64)
-
-        open_now = is_open[t][:, None]
-        d = demand[t].astype(np.int64)
-        avail = stock.sum(-1)
-        sold = np.minimum(d, avail)
-        # First-expired-first-out: consume the oldest buckets first.
-        cum = np.cumsum(stock, axis=-1)
-        taken = np.clip(sold[..., None] - (cum - stock), 0, stock)
-        stock -= taken
-        rows["sold"][t] = sold
-        rows["stockout"][t] = (d > avail) & open_now
-
-        waste = np.where(perishable[None, :], stock[..., 0], 0)
-        shifted = np.zeros_like(stock)
-        shifted[..., :-1] = stock[..., 1:]
-        stock = np.where(long_life[None, :, None], stock, shifted)
-        rows["waste"][t] = waste
-        on_hand = stock.sum(-1)
-        rows["eod"][t] = on_hand
-
-        est = np.where(open_now, est + ESTIMATE_SMOOTHING * (sold - est), est)
-        tomorrow = (dow + LEAD_TIME_DAYS) % 7
+        # Opening stock is a chain template, not tailored; stores open before the data start get it on day 0.
+        starting = (open_idx <= 0) if t == 0 else (open_idx == t)
+        out = inventory.day(
+            dates[t].day_of_week, demand[t], is_open[t], starting, 2.0 if t == 0 else 3.0, order_noise[t]
+        )
+        for k in ("sold", "stockout", "eod", "waste", "received"):
+            rows[k][t] = out[k]
         if t + 1 < n_d:
-            # Today's order for tomorrow's delivery, only where the supplier delivers tomorrow.
-            deliver_tomorrow = delivers[tomorrow][sup_index][None, :]
-            cov = cover[tomorrow][sup_index][None, :]
-            target = est * (cov + 0.5) * order_noise[t]
-            need = np.maximum(target - on_hand, 0)
-            qty = np.ceil(need / case) * case
-            room = np.floor(np.maximum(capacity - on_hand, 0) / case) * case
-            qty = np.minimum(qty, room).astype(np.int64)
-            # A store opening tomorrow gets its template stock instead of a rule-based order.
-            qty = np.where(deliver_tomorrow & open_now, qty, 0)
-            arriving = qty
-            rows["ordered"][t] = qty
+            rows["ordered"][t] = out["order"]
 
     # ---- long tables, only for days the store is open ----------------------------------------
     mask = np.broadcast_to(is_open[:, :, None], (n_d, n_s, n_p))
@@ -221,9 +282,69 @@ def simulate(stores: pd.DataFrame, catalog: pd.DataFrame, cfg: Config) -> dict[s
     store_truth["hidden_field"] = hidden
     store_truth["store_noise"] = store_noise
     cal_truth = cal.reset_index()
-    return {
+    tables = {
         "daily": daily,
         "truth_demand": truth_demand,
         "truth_zone_effects": store_truth,
         "truth_calendar_effects": cal_truth,
     }
+    # The history's last order is dropped from its rows; the chain still places it, so the first live day
+    # receives a delivery like any other.
+    return tables, Chain(cfg, dates[-1], stores, catalog, zone_p, store_mult, inventory)
+
+
+def advance_day(chain: Chain, orders: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Simulate the day after `chain.last` and return its `daily` and `truth_demand` rows.
+
+    The day's randomness comes from the seed and the day number alone, so the chain is the same whether it is
+    advanced one night at a time or all at once. `orders` (store_id, product_id, date, units) are the units a
+    manager placed that day for tomorrow's delivery; every other order follows the history's rule.
+    """
+    cfg, stores, catalog, inv = chain.cfg, chain.stores, chain.catalog, chain.inventory
+    date = chain.last + pd.Timedelta(days=1)
+    t = (date - pd.Timestamp(cfg.start)).days
+    if (pd.to_datetime(stores["opened"]) > date).any():
+        raise ValueError("a store opens after the live chain starts; the live chain only continues open stores")
+    n_s, n_p = len(stores), len(catalog)
+    rng = np.random.default_rng([cfg.seed, t])
+    cat_idx = catalog["category"].map({c: i for i, c in enumerate(CATEGORIES)}).to_numpy()
+    cal_p = calendar_multipliers(pd.DatetimeIndex([date]))[CATEGORIES].to_numpy()[0][cat_idx]  # (P,)
+    day_shock = np.exp(rng.normal(0, 0.06, n_s))
+    trend = (1 + ANNUAL_GROWTH) ** (t / 365.25)
+    lam = np.round(
+        catalog["base_rate"].to_numpy()[None, :] * cal_p[None, :] * chain.zone_p * chain.store_mult[:, None]
+        * (trend * day_shock[:, None]),
+        6,
+    )  # fmt: skip
+    demand = rng.poisson(lam * rng.gamma(OVERDISPERSION, 1 / OVERDISPERSION, lam.shape)).astype(np.int32)
+    order_noise = np.exp(rng.normal(0, ORDER_NOISE_SD, (n_s, n_p)))
+
+    override = None
+    if orders is not None and len(orders):
+        today = orders[pd.to_datetime(orders["date"]) == date]
+        grid = np.full((n_s, n_p), np.nan)
+        s_idx = pd.Index(stores["store_id"]).get_indexer(today["store_id"])
+        p_idx = pd.Index(catalog["product_id"]).get_indexer(today["product_id"])
+        if (s_idx < 0).any() or (p_idx < 0).any():
+            raise ValueError("orders name a store or product the chain does not have")
+        grid[s_idx, p_idx] = today["units"].to_numpy(float)
+        override = grid
+    out = inv.day(date.day_of_week, demand, np.ones(n_s, bool), np.zeros(n_s, bool), 0.0, order_noise, override)
+    chain.last = date
+    idx = pd.DataFrame(
+        {
+            "store_id": np.repeat(stores["store_id"].to_numpy(), n_p),
+            "product_id": np.tile(catalog["product_id"].to_numpy(), n_s),
+            "date": date,
+        }
+    )
+    daily = idx.assign(
+        units_sold=out["sold"].ravel().astype(np.int32),
+        stockout=out["stockout"].ravel().astype(bool),
+        on_hand_eod=out["eod"].ravel().astype(np.int32),
+        waste_units=out["waste"].ravel().astype(np.int32),
+        received_units=out["received"].ravel().astype(np.int32),
+        ordered_units=out["order"].ravel().astype(np.int32),
+    )
+    truth = idx.assign(true_demand=demand.ravel(), true_rate=lam.ravel().astype(np.float32))
+    return daily, truth
