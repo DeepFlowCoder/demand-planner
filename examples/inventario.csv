@@ -1,0 +1,82 @@
+producto,existencia,caja,vida_util_dias,capacidad
+Cola 600 ml,20,6,212,60
+Cola 2 L,25,6,211,60
+Cola light 600 ml,29,24,270,72
+Naranja 600 ml,38,24,208,72
+Lima-limon 600 ml,13,12,268,60
+Manzana 600 ml,38,6,234,60
+Toronja 600 ml,34,12,267,60
+Cola lata 355 ml,41,6,252,60
+Naranja lata 355 ml,25,24,237,72
+Energetica 473 ml,41,6,185,60
+Te helado limon 600 ml,49,24,233,72
+Cola 3 L,35,24,245,72
+Uva 600 ml,18,6,243,60
+Agua 600 ml,15,6,510,36
+Agua 1 L,14,6,368,36
+Agua 1.5 L,19,6,410,36
+Agua 5 L,11,12,377,36
+Agua mineral 600 ml,20,6,509,36
+Agua saborizada 600 ml,13,12,513,36
+Papas sal 45 g,7,24,139,48
+Papas adobadas 45 g,0,24,120,48
+Papas grandes 170 g,0,36,120,72
+Churritos 40 g,1,12,148,36
+Cacahuate japones 90 g,14,24,146,48
+Cacahuate salado 100 g,13,36,93,72
+Palomitas 60 g,25,36,131,72
+Tostadas 120 g,5,36,110,72
+Chicharron 50 g,9,24,90,48
+Cacahuate enchilado 100 g,0,24,107,48
+Galletas saladas 180 g,0,12,150,36
+Barra de cereal,0,24,146,48
+Chocolate 40 g,0,12,129,36
+Bolillo,6,6,2,54
+Telera,20,10,2,60
+Concha,36,12,2,60
+Pan blanco grande,18,6,4,54
+Pan integral,16,12,2,60
+Donas azucaradas,0,12,2,60
+Leche entera 1 L,13,12,19,36
+Leche deslactosada 1 L,9,12,20,36
+Leche semidescremada 1 L,0,6,21,36
+Yogur bebible 220 g,16,12,12,36
+Yogur natural 1 kg,0,6,12,36
+Queso panela 400 g,0,12,21,36
+Queso oaxaca 400 g,9,12,15,36
+Crema 450 ml,13,12,11,36
+Mantequilla 90 g,15,6,21,36
+Huevo 12 piezas,12,12,21,36
+Leche saborizada 250 ml,8,12,15,36
+Arroz 1 kg,6,6,233,18
+Frijol 900 g,7,6,513,18
+Aceite 900 ml,10,6,690,18
+Azucar 1 kg,8,12,245,24
+Sal 1 kg,25,24,651,48
+Atun lata,10,6,92,18
+Sopa de pasta 200 g,15,12,317,24
+Cafe soluble 100 g,22,24,81,48
+Galletas marias,18,12,691,24
+Mayonesa 190 g,16,6,686,18
+Salsa picante 145 ml,23,24,350,48
+Harina de maiz 1 kg,13,6,408,18
+Avena 400 g,14,6,240,18
+Chiles en lata,28,24,311,48
+Lentejas 500 g,26,24,163,48
+Detergente 1 kg,10,6,991,12
+Jabon de barra,2,6,937,12
+Cloro 1 L,10,12,877,24
+Limpiador multiusos 1 L,6,12,717,24
+Papel higienico 4 rollos,17,12,959,24
+Servilletas,7,6,988,12
+Bolsas de basura,9,6,776,12
+Lavatrastes 500 ml,4,12,932,24
+Suavizante 850 ml,14,12,723,24
+Shampoo 400 ml,10,6,762,12
+Jabon de tocador,8,12,822,24
+Pasta dental 100 ml,6,6,792,12
+Desodorante,16,12,913,24
+Toallas femeninas,11,12,843,24
+Rastrillos 2 piezas,7,6,945,12
+Panales chico,15,12,879,24
+Papel higienico personal,14,12,737,24

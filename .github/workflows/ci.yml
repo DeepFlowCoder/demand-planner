@@ -13,7 +13,26 @@ jobs:
       - run: uv sync
       - run: make lint
       - run: uv run pytest
+      - run: make readme-check
       - run: make bench-ci
+
+  # Relative links always; external ones over HTTP, so a moved page fails here and not for a reader.
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run python -m demand_planner.links --external
+
+  # The local order command and the MCP server read the committed example store.
+  order-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run demand-planner order examples/ventas.csv examples/inventario.csv
 
   geostat:
     runs-on: ubuntu-latest

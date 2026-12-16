@@ -11,8 +11,11 @@ dependencies = [
     "pyarrow>=17",
 ]
 
+[project.scripts]
+demand-planner = "demand_planner.cli:main"
+
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = ["pytest>=8", "ruff>=0.8", {include-group = "mcp"}]
 bench = [
     "alembic>=1.16,<2",
     "lightgbm>=4.6,<5",
@@ -22,6 +25,7 @@ bench = [
     "statsforecast>=2.0,<3",
 ]
 foundation = ["chronos-forecasting>=2.2,<3", "timesfm[torch]>=2.0,<4"]
+mcp = ["mcp>=1.2,<2"]
 sandbox = ["google-cloud-bigquery>=3.30,<4"]
 # Geostatistics: first order of new stores, effect recovery, Moran's I and LISA.
 spatial = [
@@ -57,4 +61,5 @@ markers = [
 [tool.ruff.lint.per-file-ignores]
 "src/demand_planner/data/catalog.py" = ["E501"]  # product tables read better as rows
 "src/demand_planner/data/calendar.py" = ["E501"]
+"src/demand_planner/casestudy.py" = ["E501"]  # README sentences read better unbroken
 "geo/build_model.py" = ["E501", "E402"]  # runs inside QGIS Python; model steps are one call per row

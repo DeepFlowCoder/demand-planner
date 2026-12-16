@@ -2,7 +2,7 @@ UV ?= uv
 
 .PHONY: setup geo stores model areas data bench bench-ci test test-geo test-geostat test-qgis lint ci
 .PHONY: web-geometry new-stores recovery spatial web project maps
-.PHONY: service tool-data tool-build tool-test tool-rules tool-e2e live
+.PHONY: service tool-data tool-build tool-test tool-rules tool-e2e live readme readme-check links
 
 setup:
 	$(UV) sync
@@ -39,7 +39,7 @@ bench:
 	$(BENCH) forecast --output "$$work/forecasts" $(BENCH_ARGS); \
 	$(if $(BIGQUERY_PROJECT),$(BENCH) bigquery --forecasts "$$work/forecasts" --project "$(BIGQUERY_PROJECT)";) \
 	$(BENCH) evaluate --forecasts "$$work/forecasts" --mlflow-db results/mlflow/bench.db; \
-	$(BENCH) render --readme README.md
+	$(BENCH) render --readme docs/reference.md
 
 # Keyless, reduced comparison that exercises every CPU contender and both stages twice.
 bench-ci:
@@ -129,3 +129,13 @@ lint:
 	$(UV) run ruff format --check .
 
 ci: lint test
+
+# Fills the numbers of README.md from results/; CI fails when they are stale.
+readme:
+	$(UV) run python -m demand_planner.casestudy
+
+readme-check:
+	$(UV) run python -m demand_planner.casestudy --check
+
+links:
+	$(UV) run python -m demand_planner.links --external
