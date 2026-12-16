@@ -41,6 +41,7 @@ make test-geo  # needs make geo: checks against the downloaded INEGI files
 | `geo/web/` | Simplified GeoJSON of stores, trade areas and boroughs, with the results joined on |
 | `docs/maps/` | The exported maps shown in this README |
 | `results/new_stores.json`, `results/recovery.json`, `results/spatial.json` | First order of new stores, recovered effects, Moran's I and LISA |
+| `src/demand_planner/live.py`, `results/live.json` | The chain after the history ends: one more day per night, each graded against the forecast made the day before |
 | `src/demand_planner/tool/` | The suggested-order engine and the export that writes `web/data/` |
 | `web/` | The manager web: sources, build, unit tests, Firestore rules, rules tests and browser journeys |
 | `geo/SOURCES.json` | Where each INEGI file comes from |
@@ -250,6 +251,26 @@ and it counts how many of the visitor's own saved changes helped, hurt or made n
 which never reaches Google. Publishing needs a Firebase project with Anonymous sign-in enabled, `firebase deploy`
 (Hosting and Firestore rules) and, for CI, a keyless Workload Identity Federation link limited to this repository and
 `main`; none of that is in this repository yet.
+
+## The chain lives
+
+The history ends on 2026-11-30, but the chain does not stop. `make live` continues the simulation one day at a time
+with the same stock, ordering and demand rules as the history (`Inventory.day` runs both). For each new day it
+forecasts every store and product from the 28 days before it (the calibrated seasonal-naive baseline of the
+benchmark), advances the chain, and grades the forecast on that day:
+
+| Field | Meaning |
+| --- | --- |
+| `wape_sales` | Absolute error of the median over units sold, which stockouts cut short |
+| `wape_demand` | The same against the true demand the generator drew, which the forecaster never sees |
+| `bias_demand` | Signed error against true demand: negative means the model under-forecasts |
+| `coverage_80` | Share of series whose sales fall inside the 10th to 90th percentile |
+
+A day's randomness depends only on the seed and the day number, so replaying all live days gives the same result as
+advancing one a night: the nightly workflow (`.github/workflows/live.yml`, 06:30 UTC) keeps no state but
+`results/live.json`, which it commits. `make live LIVE_ARGS="--through 2026-12-31"` picks the last day and
+`--orders orders.csv` (columns `store_id, product_id, date, units`) replaces the rule's order for tomorrow's
+delivery with the units a manager placed. Stores that open after the history ends are not supported yet.
 
 ## INEGI data and terms of use
 

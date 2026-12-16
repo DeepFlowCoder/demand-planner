@@ -1,0 +1,77 @@
+{
+  "seed": 20261204,
+  "history_end": "2026-11-30",
+  "forecaster": "seasonal-naive",
+  "days": [
+    {
+      "date": "2026-12-01",
+      "series": 8100,
+      "units_sold": 57665,
+      "units_demanded": 60941,
+      "wape_sales": 0.4581635307378826,
+      "wape_demand": 0.45007466237836596,
+      "bias_demand": -0.11752350634219984,
+      "coverage_80": 0.7976543209876543
+    },
+    {
+      "date": "2026-12-02",
+      "series": 8100,
+      "units_sold": 56257,
+      "units_demanded": 58316,
+      "wape_sales": 0.4627157509287733,
+      "wape_demand": 0.455826874271212,
+      "bias_demand": -0.021606420193428906,
+      "coverage_80": 0.8095061728395062
+    },
+    {
+      "date": "2026-12-03",
+      "series": 8100,
+      "units_sold": 56807,
+      "units_demanded": 59788,
+      "wape_sales": 0.47112151671448943,
+      "wape_demand": 0.4597243594032247,
+      "bias_demand": -0.05285341540108383,
+      "coverage_80": 0.7987654320987654
+    },
+    {
+      "date": "2026-12-04",
+      "series": 8100,
+      "units_sold": 64270,
+      "units_demanded": 65692,
+      "wape_sales": 0.4465224832736891,
+      "wape_demand": 0.4441027826828229,
+      "bias_demand": -0.012208488095962979,
+      "coverage_80": 0.7664197530864197
+    },
+    {
+      "date": "2026-12-05",
+      "series": 8100,
+      "units_sold": 64309,
+      "units_demanded": 69817,
+      "wape_sales": 0.4466404391298263,
+      "wape_demand": 0.4441754873454889,
+      "bias_demand": -0.10213844765601501,
+      "coverage_80": 0.7745679012345679
+    },
+    {
+      "date": "2026-12-06",
+      "series": 8100,
+      "units_sold": 44212,
+      "units_demanded": 61045,
+      "wape_sales": 0.5926445308965892,
+      "wape_demand": 0.5735604881644688,
+      "bias_demand": -0.27745106069293146,
+      "coverage_80": 0.8012345679012346
+    },
+    {
+      "date": "2026-12-07",
+      "series": 8100,
+      "units_sold": 53351,
+      "units_demanded": 57002,
+      "wape_sales": 0.512267811287511,
+      "wape_demand": 0.4942809024244763,
+      "bias_demand": 0.0034209325988561806,
+      "coverage_80": 0.7867901234567901
+    }
+  ]
+}

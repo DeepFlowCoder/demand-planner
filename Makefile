@@ -2,7 +2,7 @@ UV ?= uv
 
 .PHONY: setup geo stores model areas data bench bench-ci test test-geo test-geostat test-qgis lint ci
 .PHONY: web-geometry new-stores recovery spatial web project maps
-.PHONY: service tool-data tool-build tool-test tool-rules tool-e2e
+.PHONY: service tool-data tool-build tool-test tool-rules tool-e2e live
 
 setup:
 	$(UV) sync
@@ -104,6 +104,10 @@ tool-rules:
 # Real Chrome against the built site: browser-only mode, then Firebase mode on the Auth and Firestore emulators.
 tool-e2e: tool-build
 	cd web && npm run test:e2e:local && npm run test:e2e:firebase
+
+# Advance the chain one day per day since the history ended and grade each day's forecast; writes results/live.json.
+live:
+	$(UV) run python -m demand_planner.live $(LIVE_ARGS)
 
 # Offline: no INEGI download needed.
 test:

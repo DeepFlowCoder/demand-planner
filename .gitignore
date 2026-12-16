@@ -14,6 +14,7 @@ results/*
 !results/recovery.json
 !results/service_levels.json
 !results/spatial.json
+!results/live.json
 web/node_modules/
 web/dist/
 web/data/
