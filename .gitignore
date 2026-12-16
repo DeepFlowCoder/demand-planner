@@ -12,4 +12,13 @@ results/*
 !results/leaderboard.json
 !results/new_stores.json
 !results/recovery.json
+!results/service_levels.json
 !results/spatial.json
+web/node_modules/
+web/dist/
+web/data/
+web/test-results/
+web/playwright-report/
+.infinitary-artifacts/
+web/dist-emulator/
+*-debug.log

@@ -2,6 +2,7 @@ UV ?= uv
 
 .PHONY: setup geo stores model areas data bench bench-ci test test-geo test-geostat test-qgis lint ci
 .PHONY: web-geometry new-stores recovery spatial web project maps
+.PHONY: service tool-data tool-build tool-test tool-rules tool-e2e
 
 setup:
 	$(UV) sync
@@ -81,6 +82,28 @@ project:
 
 maps:
 	sh geo/export_maps.sh docs/maps
+
+# Per-product service level with the most profit, replayed on every store; needs make data.
+service:
+	$(UV) run --locked --group spatial python -m demand_planner.tool.service
+
+# The suggested-order tool (web/). tool-data needs make data and the spatial group (LightGBM for the new stores' first orders).
+tool-data:
+	$(UV) run --locked --group spatial python -m demand_planner.tool.export --output web/data
+
+tool-build:
+	cd web && npm ci && npm run build
+
+tool-test:
+	cd web && npm test
+
+# Firestore rules against the local emulator (needs Java 21+); no Google project or account.
+tool-rules:
+	cd web && npm run test:rules
+
+# Real Chrome against the built site: browser-only mode, then Firebase mode on the Auth and Firestore emulators.
+tool-e2e: tool-build
+	cd web && npm run test:e2e:local && npm run test:e2e:firebase
 
 # Offline: no INEGI download needed.
 test:

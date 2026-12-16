@@ -1,0 +1,27 @@
+{
+  "name": "demand-planner-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Suggested-order tool for convenience-store managers (fictitious data)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test test/",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-demand-planner 'node --test rules-test/'",
+    "build:emulator": "FIREBASE_EMULATOR=1 DIST_DIR=dist-emulator node scripts/build.mjs",
+    "test:e2e:local": "npm run build && E2E_TARGET=local playwright test --project local",
+    "test:e2e:firebase": "npm run build:emulator && firebase emulators:exec --only auth,firestore --project demo-demand-planner 'E2E_TARGET=firebase playwright test --project firebase'"
+  },
+  "dependencies": {
+    "firebase": "13.4.0",
+    "jspdf": "4.2.1",
+    "maplibre-gl": "6.21.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@playwright/test": "1.65.2",
+    "firebase-tools": "15.38.1",
+    "esbuild": "0.28.2"
+  }
+}

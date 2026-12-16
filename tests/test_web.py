@@ -58,3 +58,5 @@ def test_properties_are_the_published_results():
         assert p["lost_mxn"] == row["lost_mxn"] and p["waste_mxn"] == row["waste_mxn"]
         assert p["lisa_area"] == row["lisa"]["lightgbm-area"]["cluster"]
         assert p["error_area"] == row["error"]["lightgbm-area"]
+        assert p["true_units"] == row["true_units"]
+        assert p["forecast_area"] == row["forecast_units"]["lightgbm-area"]

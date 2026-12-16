@@ -16,7 +16,14 @@ SERVICE_LEVEL = {
     "botanas": 0.95,
     "abarrotes": 0.95,
 }
+# Levels a product's own level is chosen from: the forecast quantiles at or above the median.
+CANDIDATE_LEVELS = (0.50, 0.80, 0.90, 0.95)
 HOLDING_RATE_PER_DAY = 0.25 / 365  # annual carrying rate, applied to end-of-day stock at unit cost
+DISPLAY_MIN = 1  # units that must stay on the shelf after the protected demand is served
+
+
+def category_levels(categories) -> np.ndarray:
+    return np.array([SERVICE_LEVEL[c] for c in categories])
 
 
 @dataclass(frozen=True)
@@ -26,6 +33,25 @@ class Order:
     shelf_limit: np.ndarray
     expiry_limit: np.ndarray
     units: np.ndarray
+
+
+def service_demand(preds: np.ndarray, horizon: np.ndarray, q_idx: np.ndarray) -> np.ndarray:
+    """Sum over the protected days of each series' daily quantile at its service level (rank-aligned, not joint)."""
+    rows = np.arange(len(preds))
+    valid = np.arange(preds.shape[1])[None, :] < horizon[:, None]
+    return (preds[rows, :, q_idx] * valid).sum(axis=1)
+
+
+def expiry_demand(preds: np.ndarray, horizon: np.ndarray, life: np.ndarray, shelf_stable: np.ndarray) -> np.ndarray:
+    """Median demand a new lot can still meet before it expires; unbounded for shelf-stable products."""
+    steps = preds.shape[1]
+    valid = np.arange(steps)[None, :] < horizon[:, None]
+    median = preds[:, :, 1]
+    expiry = (median * valid * (np.arange(steps)[None, :] < life[:, None])).sum(axis=1)
+    # Past the available forecast the lot keeps selling at the protected days' average median.
+    expiry += (median * valid).sum(axis=1) / horizon * np.maximum(life - horizon, 0)
+    expiry[shelf_stable] = np.inf
+    return expiry
 
 
 def suggest_order(

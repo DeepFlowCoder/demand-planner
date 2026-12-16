@@ -180,6 +180,8 @@ def run(public: Path, truth: Path, chain: Chain, areas: Path, boroughs: Path) ->
             "store_id": sid,
             "alcaldia": stores["alcaldia"][i],
             "error": {v: round(float(error[v][i]), 4) for v in VARIANTS},
+            "true_units": round(float(fits["true_units"].iloc[i]), 2),
+            "forecast_units": {v: round(float(fits[v].iloc[i]), 2) for v in VARIANTS},
             "lisa": {
                 v: {k: local[v][k][i].item() if k != "cluster" else local[v][k][i] for k in local[v]} for v in VARIANTS
             },

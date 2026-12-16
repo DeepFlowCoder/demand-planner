@@ -41,6 +41,8 @@ make test-geo  # needs make geo: checks against the downloaded INEGI files
 | `geo/web/` | Simplified GeoJSON of stores, trade areas and boroughs, with the results joined on |
 | `docs/maps/` | The exported maps shown in this README |
 | `results/new_stores.json`, `results/recovery.json`, `results/spatial.json` | First order of new stores, recovered effects, Moran's I and LISA |
+| `src/demand_planner/tool/` | The suggested-order engine and the export that writes `web/data/` |
+| `web/` | The manager web: sources, build, unit tests, Firestore rules, rules tests and browser journeys |
 | `geo/SOURCES.json` | Where each INEGI file comes from |
 | `data/MANIFEST.json` | Seed, row counts and content hashes of every generated table |
 | `data/truth/` | True demand (`demand.parquet`, not in git) and true effects (`zone_effects.csv`, `calendar_effects.csv`, `product_rates.csv`) |
@@ -189,11 +191,65 @@ censored demand where stockouts are frequent. The error tracks lost margin (r = 
 `lisa`). `make project` rebuilds it with QGIS 3.44 LTR's Python and `make maps` exports the layouts with
 `qgis_process`, as the `qgis-maps` CI job does in the `qgis/qgis:3.44` image. On a Mac use the native QGIS-LTR
 cask; do not use a VM. `make web-geometry` writes the simplified GeoJSON of stores, areas and boroughs
-(32 to 63 KB each) used by the regional view.
+(32 to 68 KB each) used by the regional view.
 
 ![Lost sales](docs/maps/faltantes.png)
 ![Waste](docs/maps/merma.png)
 ![LISA of the forecast error](docs/maps/lisa.png)
+
+## Suggested-order tool for managers
+
+`web/` is the Spanish web a store manager uses each morning, over the same fictitious data: **Pedido del día**,
+**Tienda nueva** and **Vista regional**. A banner saying the data is fictitious is always on screen.
+
+```sh
+make data tool-data   # engine files in web/data/ (about 45 MB; not in git): 100 stores x 91 days x 81 products
+make tool-build       # npm ci, then bundle web/ into web/dist/
+make tool-test tool-rules tool-e2e
+node web/scripts/serve.mjs   # http://127.0.0.1:4173 (reads web/dist)
+```
+
+**Engine** (`demand_planner.tool.engine`, on `demand_planner.orders`, the policy the benchmark also replays). For each
+store, supplier and product the suggested quantity is the quantile of the product category's service level (pan 80%,
+lacteos, limpieza and cuidado personal 90%, the rest 95%) of the demand until the next delivery after the one this order
+brings, plus a minimum display of one piece, less shelf stock and units on the way; rounded up to whole cases, then
+capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
+days, p10/p50/p90 of the forecast, service demand, target, need, uncapped cases, both caps, which cap bound), and the
+page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The forecast
+is the benchmark's seasonal-naive with calibrated intervals, because it runs for every store and day in seconds and
+needs no keys or checkpoints; the benchmark found no winner (intervals overlap) and the exported files only need
+daily quantiles, so another forecaster can replace it. The shelf figure and the units on the way come from the
+generated data; in this chain an order always arrives the next morning, so units on the way are always zero.
+
+**Pedido del día** is a replay: pick any of the 91 days that end a week before the data ends, so what happened is known.
+Supplier tabs show each line's forecast and range, shelf, suggested cases and an editable order in cases; a change needs a
+reason from a list, a negative or fractional number is refused, and an order above the shelf capacity is flagged. The
+total is in pesos. CSV and PDF export what is on screen. "Enviar pedido" saves it and shows what happened over the days
+it covers: shortage and leftover for the suggestion, the manager's order and the store's old rule, with a cost
+estimate per order (lost margin for a shortage; for leftovers the share of their cost that expires in one more cover
+period, h / shelf life, capped at 1). It is one window per order, not a replay of later days, and `web/src/outcome.js`
+and `window_cost` share their cases in `tests/fixtures/outcome_cases.json`.
+
+**Tienda nueva** shows the first order of each of the 33 stores that opened since 2025, placed the evening before its
+first sale from the zone's census and competitors (the LightGBM area model of the section above), next to the
+chain's template opening stock.
+
+**Vista regional** is a MapLibre GL map without a tile service (no keys, works offline) of the 100 stores and 16
+boroughs, coloured by shortage margin, waste or forecast error, filtered by borough or by stores opened since 2025,
+and it counts how many of the visitor's own saved changes helped, hurt or made no difference on their window.
+
+**Where orders live.** `web/dist/config.json` picks the backend at build time:
+
+| Mode | Build | Orders stored |
+| --- | --- | --- |
+| Pages, no accounts | `make tool-build` | In the browser (`localStorage`); changes are exported as CSV or PDF |
+| Firebase Spark | `FIREBASE_WEB_CONFIG='{...}' npm run build` in `web/` | Firestore under `users/{uid}/orders`, one anonymous session per visitor |
+
+`web/firestore.rules` lets a visitor read and write only `users/{their uid}/orders/*` and validates each document;
+`make tool-rules` and `make tool-e2e` run against the local emulators with the demo project `demo-demand-planner`,
+which never reaches Google. Publishing needs a Firebase project with Anonymous sign-in enabled, `firebase deploy`
+(Hosting and Firestore rules) and, for CI, a keyless Workload Identity Federation link limited to this repository and
+`main`; none of that is in this repository yet.
 
 ## INEGI data and terms of use
 

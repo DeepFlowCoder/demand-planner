@@ -6,7 +6,14 @@ import numpy as np
 import pandas as pd
 
 from demand_planner.data.simulate import REMAINING_LIFE_BUCKETS
-from demand_planner.orders import HOLDING_RATE_PER_DAY, SERVICE_LEVEL, suggest_order
+from demand_planner.orders import (
+    DISPLAY_MIN,
+    HOLDING_RATE_PER_DAY,
+    category_levels,
+    expiry_demand,
+    service_demand,
+    suggest_order,
+)
 
 from .panel import KEY, QUANTILES, Panel
 
@@ -40,27 +47,25 @@ def opening_stock(public: Path, panel: Panel, ids: np.ndarray, first: pd.Timesta
 
 
 class Replay:
-    def __init__(self, products: pd.DataFrame, opening: np.ndarray) -> None:
+    def __init__(self, products: pd.DataFrame, opening: np.ndarray, levels: np.ndarray | None = None) -> None:
+        """`levels` is each series' service level; by default its category's."""
         self.life = products["shelf_life_days"].to_numpy()
         self.case = products["case_size"].to_numpy()
         self.capacity = products["shelf_capacity_units"].to_numpy()
         self.cost = products["unit_cost"].to_numpy()
         self.margin = products["unit_price"].to_numpy() - self.cost
-        self.q_idx = np.array([QUANTILES.index(SERVICE_LEVEL[c]) for c in products["category"]])
+        levels = category_levels(products["category"]) if levels is None else levels
+        self.q_idx = np.array([QUANTILES.index(level) for level in levels])
         self.shelf_stable = self.life > opening.shape[1]
         self.fresh = np.minimum(self.life, opening.shape[1]) - 1
         self.stock = opening.copy()
 
     def step(self, preds: np.ndarray, h: np.ndarray, orderable: np.ndarray, demand: np.ndarray) -> pd.DataFrame:
-        n, steps, _ = preds.shape
+        n = len(preds)
         rows = np.arange(n)
-        valid = np.arange(steps)[None, :] < h[:, None]
-        service = (preds[rows, :, self.q_idx] * valid).sum(axis=1)
-        median = preds[:, :, 1]
-        expiry = (median * valid * (np.arange(steps)[None, :] < self.life[:, None])).sum(axis=1)
-        expiry += (median * valid).sum(axis=1) / h * np.maximum(self.life - h, 0)
-        expiry[self.shelf_stable] = np.inf
-        order = suggest_order(service, expiry, self.stock.sum(axis=1), 0, self.case, self.capacity, 1)
+        service = service_demand(preds, h, self.q_idx)
+        expiry = expiry_demand(preds, h, self.life, self.shelf_stable)
+        order = suggest_order(service, expiry, self.stock.sum(axis=1), 0, self.case, self.capacity, DISPLAY_MIN)
         received = np.where(orderable, order.units, 0)
         self.stock[rows, self.fresh] += received
 

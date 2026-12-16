@@ -80,3 +80,27 @@ jobs:
         with:
           name: maps
           path: maps/*.png
+
+  # The manager web: engine files from the generated chain, unit tests, Firestore rules on the emulator, and
+  # real-Chrome journeys in browser-only mode and on the Auth and Firestore emulators.
+  tool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: uv sync --locked --group spatial
+      - run: make data
+      - run: make tool-data
+      - run: make tool-build
+      - run: make tool-test
+      - run: make tool-rules
+      - run: make tool-e2e
