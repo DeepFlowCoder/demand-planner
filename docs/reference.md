@@ -1,4 +1,4 @@
-# demand-planner
+# demand-planner: technical reference
 
 **Fictitious sales over real Mexico City geography (INEGI).** Every store, sale and order in this repository is
 made up; the map, census and competitor counts come from INEGI public data.
@@ -194,9 +194,9 @@ censored demand where stockouts are frequent. The error tracks lost margin (r = 
 cask; do not use a VM. `make web-geometry` writes the simplified GeoJSON of stores, areas and boroughs
 (32 to 68 KB each) used by the regional view.
 
-![Lost sales](docs/maps/faltantes.png)
-![Waste](docs/maps/merma.png)
-![LISA of the forecast error](docs/maps/lisa.png)
+![Lost sales](maps/faltantes.png)
+![Waste](maps/merma.png)
+![LISA of the forecast error](maps/lisa.png)
 
 ## Suggested-order tool for managers
 

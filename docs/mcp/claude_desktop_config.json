@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "demand-planner": {
+      "command": "/RUTA/A/uv",
+      "args": [
+        "run",
+        "--directory", "/RUTA/A/demand-planner",
+        "demand-planner", "mcp",
+        "--root", "/RUTA/A/LA/CARPETA/DE/LA/TIENDA"
+      ]
+    }
+  }
+}

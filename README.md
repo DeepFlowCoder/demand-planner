@@ -1,0 +1,188 @@
+# demand-planner
+
+**Ventas ficticias sobre geografía real del INEGI.** Las tiendas, ventas y pedidos de este repositorio son inventados;
+los mapas, el censo y los competidores son datos públicos del INEGI. Es el caso de una cadena ficticia de tiendas de
+conveniencia en la Ciudad de México y de la herramienta que le sugiere sus pedidos.
+
+<!-- case:datos -->
+- 100 tiendas ficticias sobre manzanas reales de 16 alcaldías de la Ciudad de México; 33 abrieron desde 2025.
+- 81 productos de 8 categorías y 5 proveedores con días de entrega distintos.
+- Ventas diarias por tienda y producto hasta 2026-11-30: 6,706,233 renglones.
+<!-- /case:datos -->
+
+## El problema del gerente
+
+Cada mañana el gerente de una tienda decide cuánto pedir a cada proveedor de lo que se vende mañana y los días
+siguientes. Hoy pide lo mismo que la semana pasada. Si pide de menos, el producto se acaba y se pierde la venta; si
+pide de más, lo que no se vende caduca. Los proveedores entregan en días distintos, el pan y los lácteos duran pocos
+días y el anaquel tiene un tamaño. El gerente no tiene tiempo de hacer cuentas por 81 productos, y no se fía de una
+caja negra que no explica su cantidad.
+
+## Preguntas de discovery
+
+Antes de construir nada, las preguntas que se le hacen a una cadena real, y qué se hizo aquí con cada una:
+
+1. ¿Qué cuesta más hoy, el faltante o la merma? Se mide los dos en pesos (ver más abajo).
+2. ¿Cuándo entrega cada proveedor y con cuánta anticipación se pide? Cada proveedor tiene sus días; un pedido cubre
+   hasta la entrega que sigue a la de mañana.
+3. ¿Qué se hace hoy y con qué regla? El gerente repite la semana pasada; esa regla es el punto de comparación.
+4. ¿Cómo sabremos si funciona? Contra el costo en pesos de esa regla, en una repetición día por día.
+5. ¿Qué datos hay? Fecha, producto, ventas y existencia; con eso basta para la herramienta (ver «Úsela con su tienda»).
+6. ¿Una tienda nueva sin historia qué pide? Ver «Tiendas nuevas».
+7. ¿Quién decide el pedido? El gerente: la herramienta sugiere, explica y deja editar.
+
+## Por qué hay faltantes y merma
+
+Un pronóstico nunca es exacto, y los dos errores no cuestan igual: un faltante pierde el margen de la venta; la merma
+pierde el costo del producto. Por eso la herramienta no pide «lo esperado», sino la cantidad que cubre un nivel de
+servicio por producto (pan 80%, lácteos, limpieza y cuidado personal 90%, el resto 95%), con un tope por lo que cabe
+en el anaquel y por lo que se vende antes de caducar. Cada línea guarda sus números y el motivo, en palabras.
+
+Las decisiones de diseño, incluida la de usar datos ficticios, están en [`docs/decisions/`](docs/decisions/README.md).
+
+## Dónde vive la herramienta y QGIS
+
+- **Línea de comandos y MCP** (local): ver la siguiente sección.
+- **Página del gerente** (`web/`): Pedido del día, Tienda nueva y Vista regional. Funciona sin cuentas, guardando los
+  pedidos en el navegador, o con Firebase (plan Spark, sin pago). Todavía no está publicada en un proyecto de Firebase;
+  ver [la decisión](docs/decisions/004-donde-vive.md) y [la referencia técnica](docs/reference.md).
+- **QGIS 3.44 LTR**: el modelo [`geo/trade_areas.model3`](geo/trade_areas.model3) calcula la zona de influencia de cada
+  tienda con su censo y sus competidores, y el proyecto [`geo/demand-planner.qgz`](geo/demand-planner.qgz) dibuja los
+  mapas de abajo. CI ejecuta ambos en la imagen oficial de QGIS.
+
+## Úsela con su tienda
+
+Requiere Python 3.12 y [uv](https://docs.astral.sh/uv/). Los archivos se procesan en su computadora; el comando no
+abre conexiones de red.
+
+```sh
+uv run demand-planner order examples/ventas.csv examples/inventario.csv
+uv run demand-planner explain examples/ventas.csv examples/inventario.csv "Cola 600 ml"
+```
+
+| Archivo | Columnas |
+| --- | --- |
+| `ventas.csv` | `fecha` (AAAA-MM-DD), `producto`, `ventas`: una fila por día y producto; al menos 28 días |
+| `inventario.csv` | `producto`, `existencia`; opcionales: `en_camino`, `caja`, `vida_util_dias`, `capacidad`, `nivel_servicio` (0.8, 0.9, 0.95 o 0.99), `dias_entrega` (`lun mie vie` o `0 2 4`) |
+
+Los archivos de [`examples/`](examples) son una tienda ficticia (`python -m demand_planner.example` los regenera). Un
+error nombra el archivo, la fila y la columna. `--salida pedido.csv` guarda el pedido completo con el motivo de cada
+línea; `--fecha` pide al cierre de un día anterior.
+
+**Servidor MCP** para Claude Desktop y Antigravity: `uv run demand-planner mcp --root carpeta`. Es de solo lectura, local
+y limitado a esa carpeta, con tres herramientas (sugerir pedido, explicar una línea, resumen del backtest). La
+configuración de cada aplicación está en [`docs/mcp/`](docs/mcp/README.md).
+
+## Resultados y ahorro en pesos
+
+Lo que cuesta cada regla de pedido, calculado desde `results/leaderboard.json`:
+
+<!-- case:costos -->
+Repetición día por día de 176 días en una muestra de 1,000 series (producto por tienda) de 94 tiendas. Pesos de la muestra, con intervalo de 95%.
+
+| Regla de pedido | Ventas perdidas | Merma | Costo de inventario | Total | Intervalo 95% del total |
+| --- | ---: | ---: | ---: | ---: | --- |
+| El gerente pide lo de la semana pasada | $783,286 | $102,225 | $24,277 | $909,788 | $768,551 a $1,068,334 |
+| Pronóstico de la herramienta (cuantiles) | $504,756 | $196,198 | $37,129 | $738,083 | $607,045 a $885,227 |
+| Referencia: demanda verdadera conocida | $436,644 | $25,320 | $23,761 | $485,725 | $376,241 a $611,593 |
+
+**Ahorro:** $171,705 en la muestra y en estos 176 días, 19% del costo del gerente. Conocer la demanda verdadera ahorraría cerca de $424,063, el techo de lo que puede mejorar un pronóstico. Los intervalos de 95% de los dos totales se traslapan: la diferencia es la mejor estimación, no una certeza.
+Las ventas perdidas pesan 86% del costo del gerente y la merma 11%.
+<!-- /case:costos -->
+
+### Pronósticos, con intervalos
+
+<!-- case:modelos -->
+Entre los 6 pronósticos calificados, el total va de $587,842 (timesfm-2.5) a $738,083 (seasonal-naive). Decisión del banco de pruebas: sin ganador, porque los intervalos de 95% del costo de los pronósticos se traslapan.
+
+El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdaderas; en 26 cortes semanales contiene 80%.
+<!-- /case:modelos -->
+
+La herramienta usa el pronóstico más simple porque ningún otro gana con claridad; ver
+[la decisión](docs/decisions/002-pesos-no-error.md). El detalle de cada modelo está en
+[`docs/reference.md`](docs/reference.md).
+
+### Contra la verdad
+
+Como los datos son inventados, el generador guarda los efectos verdaderos de la zona sobre la demanda. Se comparan con
+lo que los modelos aprendieron, con cada tienda fuera del ajuste que la califica:
+
+<!-- case:verdad -->
+| Variable de la zona | Categorías con efecto verdadero | Correlación con el efecto verdadero |
+| --- | ---: | ---: |
+| competidores | 8 | 0.75 |
+| población | 8 | 0.51 |
+| escolaridad | 4 | 0.10 |
+| autos por vivienda | 3 | -0.17 |
+
+Con las zonas revueltas al azar (control) las correlaciones van de -0.17 a 0.04: ese es el tamaño del ruido.
+<!-- /case:verdad -->
+
+## Tiendas nuevas
+
+Una tienda que abre no tiene historia. Su primer pedido se calcula con el censo y los competidores de su zona
+(QGIS), o con el promedio de tiendas parecidas:
+
+<!-- case:tiendas_nuevas -->
+Primeros 28 días de 33 tiendas que abrieron entre 2025-01-01 y 2026-08-10.
+
+| Método | Error (WAPE) | Ventas perdidas | Merma | Total | Intervalo 95% del total |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Promedio de tiendas parecidas | 0.80 | $36,341 | $301,658 | $358,065 | $312,154 a $403,399 |
+| LightGBM sin variables de la zona | 0.53 | $68,078 | $122,247 | $207,448 | $187,710 a $229,756 |
+| LightGBM con censo y competidores de la zona | 0.50 | $57,135 | $127,649 | $201,722 | $182,949 a $222,053 |
+
+Las variables de la zona cambian el total en -$5,726 (intervalo 95%: -$24,541 a $13,165), que incluye el cero: no se puede afirmar que ayuden.
+<!-- /case:tiendas_nuevas -->
+
+## El mapa
+
+Zonas de influencia de las tiendas sobre las AGEB del INEGI, coloreadas por margen perdido, merma y agrupamiento del
+error de pronóstico (LISA):
+
+![Ventas perdidas](docs/maps/faltantes.png)
+![Merma](docs/maps/merma.png)
+![Agrupamiento local del error de pronóstico (LISA)](docs/maps/lisa.png)
+
+<!-- case:mapa -->
+- Índice de Moran del error de pronóstico por zona de tienda: 0.28 (p = 0.0002, 9,999 permutaciones). Con zonas revueltas: 0.02 (p = 0.31).
+- Correlación de Spearman del error con el patrón espacial oculto del generador: -0.52; 19 de las 20 tiendas en clústeres significativos tienen ese signo.
+<!-- /case:mapa -->
+
+## Límites
+
+- Los datos son inventados: los resultados dicen que el método funciona cuando los efectos son los que el generador
+  puso, no que una cadena real se comporte igual.
+- Los ahorros son de una muestra de series y de un periodo de repetición, no de toda la cadena todo el año; se dan
+  con su intervalo y son estimaciones.
+- El censo y los competidores son de una sola edición (Censo 2020, DENUE) y no cambian en el tiempo de la simulación.
+- Solo las variables de la zona con correlación alta en la tabla «Contra la verdad» se recuperan; para las demás los
+  modelos no distinguen el efecto del ruido, y en las tiendas nuevas se debe leer el intervalo antes de afirmar una mejora.
+- El pronóstico de la herramienta es el más simple; cuando falta historia o hay promociones no hay nada más que lo
+  corrija.
+- La página del gerente no está publicada y el pedido se envía a un proveedor fuera de la herramienta.
+
+## Siguientes pasos
+
+1. Probarla con ventas y existencia reales de una tienda, con permiso, y medir contra su regla actual.
+2. Publicar la página en un proyecto de Firebase y revisar el acceso con un gerente.
+3. Revisar la cadena que avanza un día cada noche y califica el pronóstico de ayer (`make live`, ver [la referencia técnica](docs/reference.md#the-chain-lives)).
+4. Elegir dónde abrir una tienda nueva con las zonas de QGIS y la canibalización.
+5. Un nivel de servicio por producto según lo que más deja.
+
+## Cómo se construyó
+
+Se construyó con agentes de código (Claude Code, dentro de Infinitary), con revisión humana en los datos, el banco de
+pruebas, el mapa y los pedidos.
+
+## Para desarrollar
+
+```sh
+uv run pytest        # sin red
+make readme          # rellena los números de este archivo desde results/
+make ci              # lint y pruebas; la referencia técnica está en docs/reference.md
+```
+
+Datos del INEGI: ver sus [términos de uso](https://www.inegi.org.mx/inegi/terminos.html) y la
+[referencia técnica](docs/reference.md). Licencia MIT (`LICENSE`): cubre el código y los datos sintéticos, no los
+datos del INEGI.
