@@ -7,8 +7,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test test/",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-demand-planner 'node --test rules-test/'",
+    "test": "node --test test/*.test.js",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-demand-planner 'node --test rules-test/*.test.js'",
     "build:emulator": "FIREBASE_EMULATOR=1 DIST_DIR=dist-emulator node scripts/build.mjs",
     "test:e2e:local": "npm run build && E2E_TARGET=local playwright test --project local",
     "test:e2e:firebase": "npm run build:emulator && firebase emulators:exec --only auth,firestore --project demo-demand-planner 'E2E_TARGET=firebase playwright test --project firebase'"
