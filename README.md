@@ -35,7 +35,8 @@ Antes de construir nada, las preguntas que se le hacen a una cadena real, y qué
 
 Un pronóstico nunca es exacto, y los dos errores no cuestan igual: un faltante pierde el margen de la venta; la merma
 pierde el costo del producto. Por eso la herramienta no pide «lo esperado», sino la cantidad que cubre un nivel de
-servicio por producto (pan 80%, lácteos, limpieza y cuidado personal 90%, el resto 95%), con un tope por lo que cabe
+servicio por producto, elegido por lo que más deja en una repetición con días apartados
+(`results/service_levels.json`; la categoría solo da el valor de partida: pan 80%, lácteos, limpieza y cuidado personal 90%, el resto 95%), con un tope por lo que cabe
 en el anaquel y por lo que se vende antes de caducar. Cada línea guarda sus números y el motivo, en palabras.
 
 Las decisiones de diseño, incluida la de usar datos ficticios, están en [`docs/decisions/`](docs/decisions/README.md).
@@ -192,15 +193,13 @@ un pronóstico de ventas.
   modelos no distinguen el efecto del ruido, y en las tiendas nuevas se debe leer el intervalo antes de afirmar una mejora.
 - El pronóstico de la herramienta es el más simple; cuando falta historia o hay promociones no hay nada más que lo
   corrija.
-- La página del gerente no está publicada y el pedido se envía a un proveedor fuera de la herramienta.
+- El pedido se envía a un proveedor fuera de la herramienta.
 
 ## Siguientes pasos
 
 1. Probarla con ventas y existencia reales de una tienda, con permiso, y medir contra su regla actual.
-2. Publicar la página en un proyecto de Firebase y revisar el acceso con un gerente.
+2. Publicar la página en un proyecto de Firebase y revisar el acceso con un gerente; hoy está en GitHub Pages sin cuentas.
 3. Revisar la cadena que avanza un día cada noche y califica el pronóstico de ayer (`make live`, ver [la referencia técnica](docs/reference.md#the-chain-lives)).
-4. Elegir dónde abrir una tienda nueva con las zonas de QGIS y la canibalización.
-5. Un nivel de servicio por producto según lo que más deja.
 
 ## Cómo se construyó
 
@@ -210,9 +209,10 @@ pruebas, el mapa y los pedidos.
 ## Para desarrollar
 
 ```sh
-uv run pytest        # sin red
+make data            # genera las ventas ficticias que leen las pruebas
+uv run pytest        # sin red, después de make data
 make readme          # rellena los números de este archivo desde results/
-make ci              # lint y pruebas; la referencia técnica está en docs/reference.md
+make ci              # lint, datos y pruebas; la referencia técnica está en docs/reference.md
 ```
 
 Datos del INEGI: ver sus [términos de uso](https://www.inegi.org.mx/inegi/terminos.html) y la

@@ -144,3 +144,17 @@ def test_a_missing_link_target_is_reported(tmp_path):
     page = tmp_path / "page.md"
     page.write_text("[ok](page.md#x) [gone](nada.md) ```\n[code](no.md)\n```")
     assert [t for t in links.links(page) if links.broken_relative(page, t)] == ["nada.md"]
+
+
+def test_the_external_check_skips_only_the_pages_own_address(tmp_path, monkeypatch):
+    # Source: review of the pull request that adds the README link to a page that exists only after its first deploy.
+    from demand_planner import links
+
+    page = tmp_path / "page.md"
+    page.write_text(f"[page]({links.OWN_PAGE}) [other](https://example.org/x)")
+    fetched = []
+    monkeypatch.setattr(links, "markdown_files", lambda: [page])
+    monkeypatch.setattr(links, "ROOT", tmp_path)
+    monkeypatch.setattr(links, "broken_external", lambda url: fetched.append(url))
+    assert links.main(["--external"]) == 0
+    assert fetched == ["https://example.org/x"]

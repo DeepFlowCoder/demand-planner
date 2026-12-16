@@ -140,7 +140,7 @@ lint:
 	$(UV) run ruff check .
 	$(UV) run ruff format --check .
 
-ci: lint test
+ci: lint data test
 
 # Fills the numbers of README.md from results/; CI fails when they are stale.
 readme:

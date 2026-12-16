@@ -57,6 +57,8 @@ def main(argv: list[str]) -> int:
                 problems.append(f"{path.relative_to(ROOT)}: no existe {target}")
     if "--external" in argv:
         for url, path in external.items():
+            if url == OWN_PAGE:
+                continue
             if (why := broken_external(url)) is not None:
                 problems.append(f"{path.relative_to(ROOT)}: {url} ({why})")
     print("\n".join(problems), file=sys.stderr)

@@ -99,9 +99,13 @@ jobs:
       env:
         QT_QPA_PLATFORM: offscreen
     steps:
+      - name: Install make, git and uv
+        run: |
+          apt-get update
+          apt-get install -y make git
+          pip install --break-system-packages uv
       - uses: actions/checkout@v4
-      - name: Install uv
-        run: pip install --break-system-packages uv
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: uv sync --locked --group spatial
       - run: make test-qgis
       - run: sh geo/export_maps.sh maps

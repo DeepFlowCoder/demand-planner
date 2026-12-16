@@ -211,7 +211,8 @@ node web/scripts/serve.mjs   # http://127.0.0.1:4173 (reads web/dist)
 ```
 
 **Engine** (`demand_planner.tool.engine`, on `demand_planner.orders`, the policy the benchmark also replays). For each
-store, supplier and product the suggested quantity is the quantile of the product category's service level (pan 80%,
+store, supplier and product the suggested quantity is the quantile of the product's own service level (the one that
+earned the most in a held-out replay, in results/service_levels.json; categories only seed it: pan 80%,
 lacteos, limpieza and cuidado personal 90%, the rest 95%) of the demand until the next delivery after the one this order
 brings, plus a minimum display of one piece, less shelf stock and units on the way; rounded up to whole cases, then
 capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
