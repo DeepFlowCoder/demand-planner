@@ -12,6 +12,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync
       - run: make lint
+      - run: make data
       - run: uv run pytest
       - run: make readme-check
       - run: make bench-ci
