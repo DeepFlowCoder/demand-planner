@@ -147,7 +147,6 @@ def test_a_missing_link_target_is_reported(tmp_path):
 
 
 def test_the_external_check_skips_only_the_pages_own_address(tmp_path, monkeypatch):
-    # Source: review of the pull request that adds the README link to a page that exists only after its first deploy.
     from demand_planner import links
 
     page = tmp_path / "page.md"

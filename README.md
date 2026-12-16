@@ -35,8 +35,8 @@ Antes de construir nada, las preguntas que se le hacen a una cadena real, y qué
 
 Un pronóstico nunca es exacto, y los dos errores no cuestan igual: un faltante pierde el margen de la venta; la merma
 pierde el costo del producto. Por eso la herramienta no pide «lo esperado», sino la cantidad que cubre un nivel de
-servicio por producto, elegido por lo que más deja en una repetición con días apartados
-(`results/service_levels.json`; la categoría solo da el valor de partida: pan 80%, lácteos, limpieza y cuidado personal 90%, el resto 95%), con un tope por lo que cabe
+servicio por producto, elegido por lo que más deja en las 13 semanas previas a la repetición
+(`results/service_levels.json`; los niveles por categoría, pan 80%, lácteos, limpieza y cuidado personal 90%, el resto 95%, son la base contra la que se compara y el respaldo sin ese archivo), con un tope por lo que cabe
 en el anaquel y por lo que se vende antes de caducar. Cada línea guarda sus números y el motivo, en palabras.
 
 Las decisiones de diseño, incluida la de usar datos ficticios, están en [`docs/decisions/`](docs/decisions/README.md).
