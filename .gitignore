@@ -8,3 +8,5 @@ geo/work/
 *.egg-info/
 .DS_Store
 data/truth/*.parquet
+results/*
+!results/leaderboard.json

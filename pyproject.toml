@@ -13,6 +13,16 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
+bench = [
+    "alembic>=1.16,<2",
+    "lightgbm>=4.6,<5",
+    "mlforecast>=1.0,<2",
+    "mlflow-skinny>=3,<4",
+    "sqlalchemy>=2,<3",
+    "statsforecast>=2.0,<3",
+]
+foundation = ["chronos-forecasting>=2.2,<3", "timesfm[torch]>=2.0,<4"]
+sandbox = ["google-cloud-bigquery>=3.30,<4"]
 
 [build-system]
 requires = ["hatchling"]

@@ -13,6 +13,7 @@ jobs:
       - run: uv sync
       - run: make lint
       - run: uv run pytest
+      - run: make bench-ci
 
   # Live INEGI download: a new DENUE edition can change competitor counts, so this job
   # checks structure and totals, not the committed numbers.
