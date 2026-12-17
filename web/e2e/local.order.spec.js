@@ -166,3 +166,19 @@ test("the regional map draws stores, filters, and counts the visitor's own helpf
   await expect(map).toHaveAttribute("data-drawn", "33");
   await page.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/region-error.png` : undefined, fullPage: true });
 });
+
+// Bug: the seven-column order table ran past its panel on a 430 px phone and an 820 px tablet.
+for (const width of [430, 820]) {
+  test(`the order lines stay inside their panel at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openOrder(page);
+    const outside = await page.evaluate(() => {
+      const panel = document.querySelector("tbody tr[data-product]").closest(".panel").getBoundingClientRect();
+      return [...document.querySelectorAll("tbody tr[data-product] :is(td, input, select)")]
+        .filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > panel.right + 0.5).length;
+    });
+    expect(outside).toBe(0);
+    await expect(firstLine(page).getByLabel(/^Motivo para/)).toBeVisible();
+    await expect(firstLine(page).getByLabel(/^Cajas de/)).toBeVisible();
+  });
+}

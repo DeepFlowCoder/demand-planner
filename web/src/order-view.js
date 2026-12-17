@@ -145,17 +145,17 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     const reason = h("select", { "aria-label": `Motivo para ${line.product.name}`, disabled: true },
       h("option", { value: "" }, "Motivo…"), REASONS.map((r) => h("option", { value: r, selected: edit?.reason === r }, r)));
     const message = h("div");
-    const amountEl = h("td", { class: "num" });
+    const amountEl = h("td", { class: "num", "data-label": "Importe" });
     const detailRow = h("tr", { class: "detail", hidden: true });
     const toggle = h("button", { class: "secondary", type: "button", "aria-expanded": "false", "aria-label": `Cómo se calculó ${line.product.name}`,
       onClick: () => { detailRow.hidden = !detailRow.hidden; toggle.setAttribute("aria-expanded", String(!detailRow.hidden)); } }, "?");
     const row = h("tr", { "data-product": id },
-      h("td", {}, line.product.name, h("div", { class: "range" }, `${line.product.case} piezas por caja`)),
-      h("td", { class: "num" }, `${num(line.median)}`, h("div", { class: "range" }, `rango ${num(line.low)}–${num(line.high)}`)),
-      h("td", { class: "num" }, line.onHand + (line.inTransit ? ` (+${line.inTransit} en camino)` : "")),
-      h("td", { class: "num" }, cajas(line.suggested / line.product.case), h("div", { class: "range" }, `${line.suggested} piezas`)),
-      h("td", {}, cases, message),
-      h("td", {}, reason),
+      h("td", { "data-label": "Producto" }, line.product.name, h("div", { class: "range" }, `${line.product.case} piezas por caja`)),
+      h("td", { class: "num", "data-label": "Pronóstico" }, `${num(line.median)}`, h("div", { class: "range" }, `rango ${num(line.low)}–${num(line.high)}`)),
+      h("td", { class: "num", "data-label": "Anaquel" }, line.onHand + (line.inTransit ? ` (+${line.inTransit} en camino)` : "")),
+      h("td", { class: "num", "data-label": "Sugerido" }, cajas(line.suggested / line.product.case), h("div", { class: "range" }, `${line.suggested} piezas`)),
+      h("td", { "data-label": "Tu pedido (cajas)" }, cases, message),
+      h("td", { "data-label": "Motivo" }, reason),
       amountEl, h("td", {}, toggle));
     rowRefs.set(id, { row, cases, reason, message, amount: amountEl, detail: detailRow });
     const touch = () => {
@@ -185,7 +185,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
       : orderable
         ? `El pedido llega mañana (${weekdayName((dayOfWeek + 1) % 7)}) y cubre ${supplierLines[0].horizon} día(s) hasta la siguiente entrega.`
         : `Hoy no se pide a ${supplier.name}: no entrega mañana. Entrega ${supplier.days.map(weekdayName).join(", ")}.`;
-    const table = h("table", { "aria-label": `Líneas de ${supplier.name}` },
+    const table = h("table", { class: "order", "aria-label": `Líneas de ${supplier.name}` },
       h("thead", {}, h("tr", {}, h("th", {}, "Producto"), h("th", { class: "num" }, "Pronóstico"), h("th", { class: "num" }, "Anaquel"),
         h("th", { class: "num" }, "Sugerido"), h("th", {}, "Tu pedido (cajas)"), h("th", {}, "Motivo"), h("th", { class: "num" }, "Importe"), h("th", {}, ""))),
       h("tbody", {}, supplierLines.flatMap(makeRow)));

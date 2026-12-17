@@ -51,3 +51,24 @@ tr.detail ol { margin: 4px 0 4px 18px; padding: 0; }
 label.inline { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; }
 .legend span { white-space: nowrap; }
 #legend .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+/* Seven columns do not fit a panel below ~900 px (the 430 px phone and the 820 px tablet both cut them off),
+   so each order line becomes a stacked block that keeps its column names. */
+@media (max-width: 900px) {
+  table.order thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.order, table.order tbody { display: block; }
+  table.order tr[data-product] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.order tr[data-product] td { border-bottom: 0; padding: 4px 0; min-width: 0; text-align: left; }
+  table.order td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+  table.order td[data-label="Producto"] { grid-column: 1 / -1; }
+  table.order td[data-label="Tu pedido (cajas)"], table.order td[data-label="Motivo"] { grid-column: span 2; }
+  table.order select { max-width: 100%; }
+  table.order tr.edited { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  table.order tr.edited td { background: none; }
+  table.order tr.detail { display: block; }
+  table.order tr.detail[hidden] { display: none; }
+  table.order tr.detail td { display: block; }
+}
+@media (max-width: 600px) {
+  table.order tr[data-product] { grid-template-columns: 1fr 1fr; }
+  table.order td[data-label="Tu pedido (cajas)"], table.order td[data-label="Motivo"], table.order td:last-child { grid-column: 1 / -1; }
+}
