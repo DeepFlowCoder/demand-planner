@@ -62,6 +62,8 @@ label.inline { display: flex; align-items: center; gap: 6px; padding-bottom: 6px
   table.order td[data-label="Producto"] { grid-column: 1 / -1; }
   table.order td[data-label="Tu pedido (cajas)"], table.order td[data-label="Motivo"] { grid-column: span 2; }
   table.order select { max-width: 100%; }
+  table.order tr.edited { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  table.order tr.edited td { background: none; }
   table.order tr.detail { display: block; }
   table.order tr.detail[hidden] { display: none; }
   table.order tr.detail td { display: block; }
