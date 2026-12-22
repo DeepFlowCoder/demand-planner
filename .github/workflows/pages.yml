@@ -4,9 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # The nightly live run pushes with GITHUB_TOKEN, and a push made with it starts no workflow, so the page would
+  # keep last night's pilot until the next human push. This starts it once the live run has finished.
+  workflow_run:
+    workflows: [live]
+    types: [completed]
   pull_request:
     paths:
       - web/**
+      - results/live*.json
       - src/demand_planner/tool/**
       - .github/workflows/pages.yml
 
@@ -19,6 +25,8 @@ concurrency:
 
 jobs:
   build:
+    # A live run that failed pushed nothing new, so there is nothing to rebuild.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
