@@ -15,5 +15,6 @@ async function getJson(url) {
 
 export const loadIndex = () => getJson("data/index.json");
 export const loadStore = (id) => getJson(`data/stores/${id}.json`);
+export const loadLive = () => getJson("data/live.json");
 export const loadGeo = (name) => getJson(`data/${name}.geojson`);
 export const loadConfig = () => fetch("config.json").then((r) => r.json());

@@ -94,3 +94,25 @@ def test_the_export_uses_each_products_level_from_the_service_file(chain_dir, tm
     for i in range(0, len(products), 2):
         assert payload["sd"][i] == payload["md"][i]
     assert any(payload["sd"][i] > payload["md"][i] for i in range(1, len(products), 2))
+
+
+def test_the_latest_live_day_joins_each_store_and_the_page_gets_the_record_without_grades(tmp_path):
+    # Intent (DEP-14): Pedido del día opens on the latest live day, whose demand is not known yet.
+    import json
+
+    from demand_planner.tool.export import add_live
+
+    live = tmp_path / "results"
+    live.mkdir()
+    line = {"su": [3], "D": None, "ru": [2]}
+    (live / "live_orders.json").write_text(
+        json.dumps({"date": "2026-12-22", "forecaster": "autoets", "stores": {"S001": line}})
+    )
+    (live / "live.json").write_text(
+        json.dumps({"days": [1], "grades": {"days": {"2026-12-01": {}}}, "champion": "autoets"})
+    )
+    days, index = {"S001": {"2026-11-23": {"su": [1]}}}, {}
+    add_live(days, index, live, tmp_path / "data")
+    assert days["S001"]["2026-12-22"] == line and "2026-11-23" in days["S001"]
+    assert (index["live_date"], index["live_forecaster"]) == ("2026-12-22", "autoets")
+    assert json.loads((tmp_path / "data" / "live.json").read_text()) == {"days": [1], "champion": "autoets"}

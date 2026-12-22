@@ -61,12 +61,16 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
   const storeSelect = h("select", { id: "store", "aria-label": "Tienda", onChange: (e) => { state.storeId = e.target.value; redraw(); } },
     stores.map((s) => h("option", { value: s.id, selected: s.id === storeId }, `${s.id} · ${s.alcaldia} · ${s.name}`)));
   const first = index.dates[0];
-  const last = index.dates.at(-1);
+  const live = index.live_date ?? null;
+  // The replay days, then the latest live day: the days between them have no order lines to show.
+  const available = live ? [...index.dates, live] : [...index.dates];
+  const last = available.at(-1);
+  const isLive = !opening && selectedDate === live;
   const dateInput = h("input", { id: "day", type: "date", min: first, max: last, value: selectedDate, "aria-label": "Día" });
   const dayMessage = h("p", { class: "error", role: "alert" });
   dateInput.addEventListener("change", () => {
-    if (dateInput.value < first || dateInput.value > last) {
-      dayMessage.textContent = `Elige un día entre ${first} y ${last}: son las últimas 13 semanas que se pueden repetir.`;
+    if (!available.includes(dateInput.value)) {
+      dayMessage.textContent = `Elige un día entre ${first} y ${index.dates.at(-1)}${live ? `, o el último día en vivo (${live})` : ""}: son las últimas 13 semanas que se pueden repetir.`;
       dateInput.value = selectedDate;
       return;
     }
@@ -75,7 +79,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     redraw();
   });
   const step = (n) => h("button", { class: "secondary", type: "button", "aria-label": n < 0 ? "Día anterior" : "Día siguiente",
-    onClick: () => { const next = addDays(selectedDate, n); if (next >= first && next <= last) { state.date = next; redraw(); } } }, n < 0 ? "←" : "→");
+    onClick: () => { const next = available[available.indexOf(selectedDate) + n]; if (next) { state.date = next; redraw(); } } }, n < 0 ? "←" : "→");
 
   const controls = h("div", { class: "panel" },
     h("div", { class: "controls" },
@@ -85,11 +89,13 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     dayMessage,
     h("p", { class: "hint" }, opening
       ? `Primer pedido de ${store.name}, hecho la tarde del ${longDate(date)}, antes de abrir el ${longDate(payload.opens)}. La tienda aún no tiene ventas: el pronóstico sale de las características de su zona (censo y competidores de INEGI).`
-      : `Modo repetición: elige un día de las últimas 13 semanas (${first} a ${last}). Después de enviar el pedido se muestra lo que pasó.`));
+      : isLive
+        ? `Último día en vivo (${longDate(date)}): el pronóstico es el ${index.live_forecaster}, con el anaquel que dejó ese día. Lo que pasó se sabrá cuando transcurran los días que cubre el pedido.`
+        : `Modo repetición: elige un día de las últimas 13 semanas (${first} a ${index.dates.at(-1)}). Después de enviar el pedido se muestra lo que pasó.`));
 
   if (!payload) {
     root.replaceChildren(controls, h("div", { class: "panel notice" },
-      `${store.name} todavía no tenía 28 días de ventas el ${date}. Elige un día posterior o la vista Tienda nueva.`));
+      `${store.name} no tiene pedido el ${date}: todavía no tenía 28 días de ventas o el día está fuera de lo que se puede repetir. Elige otro día o la vista Tienda nueva.`));
     return;
   }
 
@@ -227,7 +233,8 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     outcomeBox.hidden = false;
   };
   const saveButton = h("button", { class: "secondary", type: "button", id: "save", onClick: persist }, "Guardar pedido");
-  const sendButton = h("button", { class: "primary", type: "button", id: "send", onClick: async () => { if (await persist()) showOutcome(); } }, "Enviar pedido y ver qué pasó");
+  const sendButton = h("button", { class: "primary", type: "button", id: "send", onClick: async () => { if (await persist()) { if (isLive) statusEl.textContent += " El resultado aparece cuando pasen los días que cubre."; else showOutcome(); } } },
+    isLive ? "Enviar pedido" : "Enviar pedido y ver qué pasó");
   const csvButton = h("button", { class: "secondary", type: "button", id: "csv", onClick: () =>
     download(`pedido_${store.id}_${dayKey || "apertura"}.csv`, "text/csv;charset=utf-8", toCsv(store.id, date, lines, draft)) }, "Exportar CSV");
   const pdfButton = h("button", { class: "secondary", type: "button", id: "pdf", onClick: async () => {

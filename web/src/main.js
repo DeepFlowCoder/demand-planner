@@ -15,7 +15,7 @@ const state = {
 async function start() {
   const [config, index] = await Promise.all([loadConfig(), loadIndex()]);
   const backend = openBackend(config);
-  state.date = index.dates.at(-1);
+  state.date = index.live_date ?? index.dates.at(-1);
   document.getElementById("saved-where").textContent = backend.label;
 
   // A render that finishes after a newer one started must not touch the page: each gets a number, and the
@@ -31,7 +31,8 @@ async function start() {
       if (button.dataset.view === state.view) button.setAttribute("aria-current", "page");
     }
     try {
-      if (state.view === "region") await (await import("./region-view.js")).renderRegion({ root: main, state, index, backend, stale });
+      if (state.view === "piloto") await (await import("./pilot-view.js")).renderPilot({ root: main, index, stale });
+      else if (state.view === "region") await (await import("./region-view.js")).renderRegion({ root: main, state, index, backend, stale });
       else await renderOrder({ root: main, state, index, backend, stale, mode: state.view === "nueva" ? "apertura" : "repeticion" });
     } catch (error) {
       if (stale()) return;

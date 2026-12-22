@@ -22,44 +22,16 @@ from demand_planner.forecaster import LIGHTGBM, ChainForecaster
 from demand_planner.geostat.frames import Chain, _cube, load_chain
 from demand_planner.orders import DISPLAY_MIN, category_levels
 
-from .engine import BINDING, load_levels, schedule, suggest_lines
+from .engine import BINDING, LINE_FIELDS, line_arrays, load_levels, schedule, suggest_lines  # noqa: F401
 
 WEEKS = 13
 LAST_OFFSET = 7  # the last replay day is a week before the data ends, so what happened is known for every line
 FORECASTER = LIGHTGBM
-# Short keys keep a store's 91 days small; the web reads them by these names.
-LINE_FIELDS = {
-    "h": "horizon", "ok": "orderable", "lo": "low", "md": "median", "hi": "high", "sd": "service_demand",
-    "oh": "on_hand", "it": "in_transit", "tg": "target", "ne": "need_units", "un": "uncapped",
-    "sh": "shelf_limit", "ex": "expiry_limit", "su": "units", "bd": "binding",
-}  # fmt: skip
-
-
-WHOLE_UNITS = {"uncapped", "shelf_limit"}  # whole cases, so they never carry a decimal
 
 
 def replay_days(chain: Chain) -> list[int]:
     last = len(chain.dates) - 1 - LAST_OFFSET
     return list(range(last - WEEKS * 7 + 1, last + 1))
-
-
-def line_arrays(lines: pd.DataFrame) -> dict[str, list]:
-    out = {}
-    for key, column in LINE_FIELDS.items():
-        values = lines[column]
-        if column == "binding":
-            out[key] = [BINDING.index(b) for b in values]
-        elif column == "orderable":
-            out[key] = values.astype(int).tolist()
-        elif column == "expiry_limit":
-            out[key] = [None if not np.isfinite(v) else int(v) for v in values]
-        elif column in WHOLE_UNITS:
-            out[key] = values.astype(int).tolist()
-        elif values.dtype.kind == "f":
-            out[key] = np.round(values.to_numpy(float), 1).tolist()
-        else:
-            out[key] = values.astype(int).tolist()
-    return out
 
 
 def window_demand(demand: np.ndarray, start: int, store: int, horizon: np.ndarray) -> np.ndarray:
@@ -203,10 +175,39 @@ def write_json(path: Path, record: dict) -> None:
     path.write_text(json.dumps(record, separators=(",", ":"), allow_nan=False, ensure_ascii=False))
 
 
+def add_live(days: dict[str, dict], index: dict, live: Path, output: Path) -> None:
+    """The latest live day's order lines join each store's days, and the pilot's record goes to the page unchanged.
+
+    The latest live day has no `D` (what customers will want) yet, so the page shows its lines without an outcome.
+    The grades of every forecaster stay in results/live.json; the page does not read them.
+    """
+    orders = live / "live_orders.json"
+    if orders.exists():
+        page = json.loads(orders.read_text())
+        for sid, payload in page["stores"].items():
+            days[sid][page["date"]] = payload
+        index["live_date"], index["live_forecaster"] = page["date"], page["forecaster"]
+    record = live / "live.json"
+    if record.exists():
+        trimmed = {k: v for k, v in json.loads(record.read_text()).items() if k != "grades"}
+        write_json(output / "live.json", trimmed)
+
+
 def export(
-    public: Path, truth: Path, geo_web: Path, output: Path, *, openings: bool = True, service: Path | None = None
+    public: Path,
+    truth: Path,
+    geo_web: Path,
+    output: Path,
+    *,
+    openings: bool = True,
+    service: Path | None = None,
+    live: Path | None = None,
 ) -> None:
-    """`service` is the per-product level file of `demand_planner.tool.service`; without it, categories' levels."""
+    """`service` is the per-product level file of `demand_planner.tool.service`; without it, categories' levels.
+
+    `live` is the folder with the nightly run's results/live.json and live_orders.json; without it the page has no
+    pilot and its newest day is the last replay day.
+    """
     chain = load_chain(public, truth)
     suppliers = pd.read_csv(public / "suppliers.csv")
     daily = pd.read_parquet(
@@ -221,10 +222,13 @@ def export(
     days = build_days(chain, suppliers, eod, ordered, levels)
     if output.exists():
         shutil.rmtree(output)
+    geo = json.loads((geo_web / "stores.geojson").read_text())
+    index = index_record(chain, suppliers, geo, first_orders, levels)
+    if live is not None:
+        add_live(days, index, live, output)
     for sid, by_day in days.items():
         write_json(output / "stores" / f"{sid}.json", {"store": sid, "days": by_day, "opening": first_orders.get(sid)})
-    geo = json.loads((geo_web / "stores.geojson").read_text())
-    write_json(output / "index.json", index_record(chain, suppliers, geo, first_orders, levels))
+    write_json(output / "index.json", index)
     for name in ("stores", "areas", "alcaldias"):
         shutil.copy(geo_web / f"{name}.geojson", output / f"{name}.geojson")
     print(f"{len(days)} stores, {len(index_days(days))} replay days, {len(first_orders)} openings")
@@ -240,8 +244,12 @@ def main() -> None:
         "--no-openings", action="store_true", help="skip the new-store orders (needs the spatial group)"
     )
     parser.add_argument("--service", type=Path, default=Path("results/service_levels.json"))
+    parser.add_argument("--live", type=Path, default=Path("results"))
     args = parser.parse_args()
-    export(args.public, args.truth, args.geo_web, args.output, openings=not args.no_openings, service=args.service)
+    export(
+        args.public, args.truth, args.geo_web, args.output, openings=not args.no_openings, service=args.service,
+        live=args.live,
+    )  # fmt: skip
 
 
 if __name__ == "__main__":
