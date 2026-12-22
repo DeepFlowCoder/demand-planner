@@ -9,9 +9,10 @@ deciden, no el error.
 
 **Por qué.** Los intervalos de 95% de cada total se traslapan porque las tiendas grandes suben o bajan el costo de
 todos los pronósticos a la vez. Esa variación compartida no dice nada sobre cuál es mejor, pero hacía que la regla
-anterior declarara empate. La diferencia tienda por tienda la cancela. Con los mismos datos, la herramienta ahorra
+anterior declarara empate. La diferencia tienda por tienda la cancela. Con los mismos datos, seasonal-naive ahorra
 $171,705 frente al gerente (intervalo pareado $140,793 a $202,853; 81 de 94 tiendas), algo que los totales por
-separado no podían afirmar.
+separado no podían afirmar. (Es el ahorro de seasonal-naive, la regla que usaba la herramienta entonces; con
+LightGBM, la elección de abajo, el ahorro frente al gerente es $288,973.)
 
 **Qué se agregó al banco.** Un pronóstico "seasonal-naive sin faltantes": en su ventana sustituye las ventas de los
 días con faltante (la columna pública `stockout`) por la mediana de los demás días con el mismo día de la semana. Los
@@ -35,8 +36,8 @@ barato en pesos de cada lugar:
   global; usan **AutoETS** serie por serie, que en el banco usa una ventana de 84 días.
 - AutoETS le gana a LightGBM por $27,621 (intervalo $18,462 a $38,027; 76 de 94 tiendas), así que la elección de la
   cadena cuesta eso a cambio de caber.
-- Foundation models (Chronos-2, TimesFM 2.5) quedan en el banco como referencia: su ventaja sobre AutoETS es de
-  unos $5,000 y su intervalo pareado lo excluye del cero, pero no caben.
+- Foundation models quedan en el banco como referencia. TimesFM 2.5 le gana a AutoETS por unos $5,000 (intervalo
+  pareado $1,780 a $8,978), pero no cabe; Chronos-2 queda a $396 de AutoETS, con un intervalo que incluye el cero.
 
 **Qué no se reejecutó.** La fila de BigQuery ARIMA_PLUS viene de la corrida anterior y está marcada como no
 reejecutada: necesita el inicio de sesión de Google de la persona dueña del proyecto.

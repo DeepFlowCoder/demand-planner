@@ -74,7 +74,10 @@ def costs() -> str:
         "| Regla de pedido | Ventas perdidas | Merma | Costo de inventario | Total | Intervalo 95% del total |",
         "| --- | ---: | ---: | ---: | ---: | --- |",
     ]
-    names = {MANAGER: "El gerente pide lo de la semana pasada", TOOL: "Pronóstico de la herramienta (LightGBM, cuantiles)"}
+    names = {
+        MANAGER: "El gerente pide lo de la semana pasada",
+        TOOL: "Pronóstico de la herramienta (LightGBM, cuantiles)",
+    }
     for key, label in (*names.items(), ("perfect", "Referencia: demanda verdadera conocida")):
         row = oracle if key == "perfect" else c[key]
         lines.append(

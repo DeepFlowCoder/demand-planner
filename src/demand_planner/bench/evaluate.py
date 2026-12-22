@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .forecast import BIGQUERY
 from .models import CORE, FOUNDATION, H
 from .panel import KEY, QCOLS, QUANTILES, SAMPLE, load_public, read_cohort
 from .replay import COSTS, Replay, opening_stock
@@ -108,17 +109,26 @@ def select_winner(pairs: list[dict], complete: bool) -> dict:
     }
 
 
-def carried_rows(contenders: dict, carry: Path | None, cost_rows: dict) -> tuple[dict, dict]:
-    """Sandbox contenders that need the owner's Google sign-in keep their row from an earlier committed run.
+def carried_rows(contenders: dict, carry: Path | None, cost_rows: dict, window: dict) -> tuple[dict, dict]:
+    """BigQuery contenders, which need the owner's Google sign-in, keep their row from an earlier committed run.
 
-    Their per-store costs were never saved, so they get no paired difference and never decide the winner.
+    Their per-store costs were never saved, so they get no paired difference and never decide the winner. The
+    earlier run must cover the same cutoffs and cohort, or its total would not be comparable.
     """
     if carry is None:
         return contenders, {}
     earlier = json.loads(carry.read_text())
+    differs = [key for key, value in window.items() if earlier.get(key) != value]
+    if differs:
+        raise ValueError(f"the carried leaderboard does not match this run in {', '.join(differs)}")
     statuses, rows = dict(contenders), {}
     for name, status in contenders.items():
-        if name in cost_rows or not isinstance(status, str) or name not in earlier["contenders"]:
+        if (
+            name not in BIGQUERY
+            or name in cost_rows
+            or not isinstance(status, str)
+            or name not in earlier["contenders"]
+        ):
             continue
         if name in earlier["costs"]:
             rows[name] = {**earlier["costs"][name], "rerun": False}
@@ -195,7 +205,17 @@ def evaluate(public: Path, truth: Path, forecasts: Path, output: Path, carry: Pa
     ).sort_values()
     full = len(ids) == SAMPLE and cutoffs.equals(published_cuts) and session["lightgbm_trains_on_full_panel"]
     pairs = paired_differences(pd.DataFrame(store_totals), draws) if len(store_totals) > 1 else []
-    contenders, carried = carried_rows(session["contenders"], carry, cost_rows)
+    contenders, carried = carried_rows(
+        session["contenders"],
+        carry,
+        cost_rows,
+        {
+            "first_cutoff": str(cutoffs[0].date()),
+            "last_cutoff": str(cutoffs[-1].date()),
+            "cohort_series": len(ids),
+            "cohort_stores": len(stores),
+        },
+    )
     ranking = {
         "schema_version": 1,
         "first_cutoff": str(cutoffs[0].date()),

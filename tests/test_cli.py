@@ -6,10 +6,11 @@ import shutil
 import socket
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from demand_planner import cli, mcp_server
+from demand_planner import cli, mcp_server, ordering
 from demand_planner.ordering import InputError, suggest
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -36,6 +37,27 @@ def test_order_prints_the_suggestion_and_writes_the_reasons(tmp_path, capsys, no
     # 60 days of the example store, forecast by AutoETS: 20 on the shelf and 14 short, so three cases of 6.
     assert (cola["pedir_unidades"], cola["pedir_cajas"], cola["existencia"]) == (18, 3, 20)
     assert "faltan 14" in cola["motivo"]
+
+
+def test_days_before_a_products_first_sale_are_unknown_not_zero(tmp_path, monkeypatch):
+    """Review of 73c5a91: AutoETS fits the whole 84-day window, so invented zeros would shape the forecast."""
+    seen = {}
+    real = ordering.store_forecast
+
+    def spy(values, last, source):
+        seen["values"] = values
+        return real(values, last, source)
+
+    monkeypatch.setattr(ordering, "store_forecast", spy)
+    sales = pd.read_csv(SALES)
+    started = "2026-10-20"
+    sales = sales[(sales["producto"] != "Cola 600 ml") | (sales["fecha"] >= started)]
+    late = tmp_path / "ventas.csv"
+    sales.to_csv(late, index=False)
+    result = suggest(late, STOCK)
+    row = seen["values"][list(result.lines["product"]).index("Cola 600 ml")]
+    days = pd.date_range(end=pd.Timestamp(result.as_of), periods=len(row))
+    assert np.isnan(row[days < pd.Timestamp(started)]).all() and np.isfinite(row[days >= pd.Timestamp(started)]).all()
 
 
 def test_a_date_before_the_last_sale_orders_as_of_that_day():

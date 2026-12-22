@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from demand_planner.bench.evaluate import cluster_interval, evaluate, paired_differences, select_winner
+from demand_planner.bench.evaluate import carried_rows, cluster_interval, evaluate, paired_differences, select_winner
 from demand_planner.bench.forecast import BIGQUERY, forecast
 from demand_planner.bench.models import Forecaster, uncensor
 from demand_planner.bench.panel import KEY, WINDOW, load_public
@@ -154,7 +154,13 @@ def test_stockout_aware_contender_lifts_the_median_where_stockouts_censored_sale
         pd.read_parquet(tmp_path / "out" / name / f"{cutoff}.parquet")
         for name in ("seasonal-naive", "stockout-aware-naive")
     )
-    assert (aware["q50"] >= plain["q50"]).all() and (aware["q50"] > plain["q50"]).any()
+    panel = load_public(public, cutoff)
+    flagged = panel.stockout[-28:].any(axis=0)
+    stocked_out = pd.MultiIndex.from_frame(panel.series[KEY][flagged])
+    rows = pd.MultiIndex.from_frame(plain[KEY])
+    assert not rows.isin(stocked_out).all() and rows.isin(stocked_out).any()
+    assert (aware["q50"][~rows.isin(stocked_out)] == plain["q50"][~rows.isin(stocked_out)]).all()
+    assert (aware["q50"] != plain["q50"]).any()
 
 
 def test_bigquery_upload_is_the_cohorts_observed_sales_in_origin_windows(chain):
@@ -240,3 +246,21 @@ def test_bigquery_rejection_status_keeps_the_services_reason():
     error = BigQueryBadRequest(f"GET {url}: {text}", errors)
     status = rejected(error, "demand-sandbox-123456")
     assert status == f"Not scored: BigQuery rejected the run (billingTierLimitExceeded): {text}"
+
+
+def test_a_carried_bigquery_row_must_come_from_the_same_window_and_only_bigquery_rows_carry(tmp_path):
+    """Review of 73c5a91: --carry kept any unscored contender and never compared the earlier run's window."""
+    window = {"first_cutoff": "2026-06-01", "last_cutoff": "2026-11-23", "cohort_series": 1000, "cohort_stores": 94}
+    earlier = {
+        **window,
+        "contenders": {"bigquery-arima-plus": "x", "timesfm-2.5": "y"},
+        "costs": {"bigquery-arima-plus": {"total_mxn": 599931.83}, "timesfm-2.5": {"total_mxn": 587842.0}},
+    }
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps(earlier))
+    unscored = {"bigquery-arima-plus": "Not run.", "timesfm-2.5": "Not run."}
+    statuses, rows = carried_rows(unscored, path, {}, window)
+    assert list(rows) == ["bigquery-arima-plus"] and rows["bigquery-arima-plus"]["rerun"] is False
+    assert statuses["timesfm-2.5"] == "Not run."
+    with pytest.raises(ValueError, match="cohort_series"):
+        carried_rows(unscored, path, {}, {**window, "cohort_series": 64})

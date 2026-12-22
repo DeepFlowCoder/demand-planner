@@ -193,8 +193,8 @@ un pronóstico de ventas.
 - El censo y los competidores son de una sola edición (Censo 2020, DENUE) y no cambian en el tiempo de la simulación.
 - Solo las variables de la zona con correlación alta en la tabla «Contra la verdad» se recuperan; para las demás los
   modelos no distinguen el efecto del ruido, y en las tiendas nuevas se debe leer el intervalo antes de afirmar una mejora.
-- El pronóstico de la herramienta es el más simple; cuando falta historia o hay promociones no hay nada más que lo
-  corrija.
+- El pronóstico de la herramienta (LightGBM en la cadena, AutoETS con un CSV de una tienda) solo conoce las ventas y
+  el calendario; cuando falta historia o hay promociones no hay nada más que lo corrija.
 - El pedido se envía a un proveedor fuera de la herramienta.
 
 ## Siguientes pasos

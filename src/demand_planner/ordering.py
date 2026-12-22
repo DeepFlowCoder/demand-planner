@@ -185,6 +185,9 @@ def suggest(sales_path: Path, inventory_path: Path, as_of: dt.date | None = None
     window = pd.date_range(end=pd.Timestamp(last), periods=min(WINDOW, history_days))
     wide = sales["sales"].unstack("date").reindex(columns=window).fillna(0.0)
     first_sale = sales.reset_index().groupby("product")["date"].min()
+    # A day before a product's first sale is unknown, not a day of zero sales; the forecaster skips it.
+    before_first = window.values[None, :] < first_sale.reindex(wide.index).to_numpy("datetime64[ns]")[:, None]
+    wide = wide.mask(before_first)
 
     omitted: dict[str, str] = {}
     for product in wide.index.difference(inventory["product_id"]):

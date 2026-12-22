@@ -74,9 +74,16 @@ alone. Evaluation then reads realized demand from `data/truth/demand.parquet`. T
 `results/leaderboard.json`, the table below, a per-store daily replay in `results/replay_by_store.parquet`,
 and a local MLflow SQLite experiment in `results/mlflow/`. Nothing calls a remote tracking server.
 
+The BigQuery row needs the owner's Google sign-in, so `make bench` without `BIGQUERY_PROJECT` leaves it out. To keep the
+committed row, run `evaluate` with `--carry results/leaderboard.json` before overwriting it: a BigQuery total from the
+same cutoffs and cohort is kept and marked `rerun: false`. A carried row has no per-store costs, so it never enters the
+paired comparison or decides the winner.
+
 `make bench-ci` runs a reduced two-cut comparison twice without keys or pretrained checkpoints and
-checks that the JSON and table match across runs. On macOS the LightGBM wheel needs an OpenMP runtime
-(`libomp`); the Linux CI runner already supplies its runtime.
+checks that the JSON and table match across runs.
+
+LightGBM is a core dependency (the tool's forecaster for the chain), so `make test`, `make live` and the benchmark all
+load it. On macOS its wheel needs an OpenMP runtime (`libomp`); the Linux CI runner already supplies its runtime.
 
 To include zero-shot models, supply local [Chronos-2](https://huggingface.co/amazon/chronos-2) and
 [TimesFM 2.5](https://huggingface.co/google/timesfm-2.5-200m-pytorch) checkpoints. Download `config.json`
@@ -97,7 +104,9 @@ applies when the stages run directly.
   All contenders predict for the same fixed, seeded cohort of 1,000 series, stratified by borough, product category and
   store age. Only global LightGBM trains on all eligible store–product pairs.
 - The manager repeats the exact same weekdays from last week, without an uncertainty adjustment. The seasonal naive model
-  has the same median, with intervals calibrated from past week-over-week residuals. AutoETS has weekly seasonality.
+  has the same median, with intervals calibrated from past week-over-week residuals. The stockout-aware naive model
+  is the same forecast after replacing each stockout day's sales in its 28-day window with the median of that
+  weekday's non-stockout days (the public `stockout` column); a weekday with none keeps its observed sales. AutoETS has weekly seasonality.
   Global LightGBM refits weekly on observed lags of 7, 14 and 21 days and known Mexican calendar and event flags.
   No quantile uses its own earlier predictions as model inputs.
   TimesFM's p95 extrapolates its p80–p90 slope, since p95 is not a native output.
