@@ -224,7 +224,7 @@ un pronóstico de ventas.
 
 1. Probarla con ventas y existencia reales de una tienda, con permiso, y medir contra su regla actual.
 2. Publicar la página en un proyecto de Firebase y revisar el acceso con un gerente; hoy está en GitHub Pages sin cuentas.
-3. Revisar la cadena que avanza un día cada noche y califica el pronóstico de ayer (`make live`, ver [la referencia técnica](docs/reference.md#the-chain-lives)).
+3. Revisar el piloto: la cadena avanza un día cada noche con 50 tiendas que piden lo sugerido y 50 que siguen la regla del gerente (`make live`, vista Piloto de la página, ver [la referencia técnica](docs/reference.md#the-chain-lives)).
 
 ## Cómo se construyó
 
