@@ -243,7 +243,7 @@ cask; do not use a VM. `make web-geometry` writes the simplified GeoJSON of stor
 ## Suggested-order tool for managers
 
 `web/` is the Spanish web a store manager uses each morning, over the same fictitious data: **Pedido del día**,
-**Tienda nueva** and **Vista regional**. A banner saying the data is fictitious is always on screen.
+**Tienda nueva**, **Piloto** and **Vista regional**. A banner saying the data is fictitious is always on screen.
 
 ```sh
 make data tool-data   # engine files in web/data/ (about 45 MB; not in git): 100 stores x 91 days x 81 products
@@ -260,14 +260,14 @@ results/service_levels.json; the category levels, pan 80%, lacteos, limpieza and
 brings, plus a minimum display of one piece, less shelf stock and units on the way; rounded up to whole cases, then
 capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
 days, p10/p50/p90 of the forecast, service demand, target, need, uncapped cases, both caps, which cap bound), and the
-page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The forecast
-is the benchmark's LightGBM (refit weekly on a year of the chain's history) because it beats seasonal-naive by a paired
+page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The replay forecast
+is the benchmark's LightGBM (refit weekly on a year of the chain's history; the latest live day uses the live run's champion) because it beats seasonal-naive by a paired
 95% interval that excludes zero and, unlike AutoETS, finishes the 91 replay days in minutes on a CPU without keys; the
 exported files only need daily quantiles, so another forecaster can replace it. The command line and MCP forecast one
 store's own CSV with AutoETS (decision 006). The shelf figure and the units on the way come from the
 generated data; in this chain an order always arrives the next morning, so units on the way are always zero.
 
-**Pedido del día** is a replay: pick any of the 91 days that end a week before the data ends, so what happened is known.
+**Pedido del día** opens on the latest live day (the order lines the live run's champion suggests tonight, with no outcome: the page keeps only the newest live day and never shows a live day's result). It is otherwise a replay: pick any of the 91 days that end a week before the data ends, so what happened is known.
 Supplier tabs show each line's forecast and range, shelf, suggested cases and an editable order in cases; a change needs a
 reason from a list, a negative or fractional number is refused, and an order above the shelf capacity is flagged. The
 total is in pesos. CSV and PDF export what is on screen. "Enviar pedido" saves it and shows what happened over the days

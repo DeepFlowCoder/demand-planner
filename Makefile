@@ -117,7 +117,7 @@ tool-rules:
 tool-e2e: tool-build
 	cd web && npm run test:e2e:local && npm run test:e2e:firebase
 
-# Advance the chain one day per day since the history ended and grade each day's forecast; writes results/live.json.
+# Advance the pilot chain one day per day since the history ended; writes results/live.json and results/live_orders.json.
 live:
 	$(UV) run python -m demand_planner.live $(LIVE_ARGS)
 

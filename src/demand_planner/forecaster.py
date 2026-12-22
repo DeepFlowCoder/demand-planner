@@ -1,7 +1,8 @@
 """The forecasters the tool runs, chosen by the benchmark's paired comparison (docs/decisions/006).
 
 Both beat seasonal-naive with a paired 95% interval that excludes zero, need no key and run on a CPU:
-LightGBM where a whole chain's history is at hand (the nightly live run, the manager page, the service levels),
+LightGBM where a whole chain's history is at hand (the nightly live run's pilot orders, the manager page's
+replay, the service levels; the live run's champion may differ, decision 007),
 AutoETS on one store's own sales file (the command line and MCP), where there is no panel to train on.
 """
 

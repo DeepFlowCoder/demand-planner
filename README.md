@@ -44,7 +44,7 @@ Las decisiones de diseño, incluida la de usar datos ficticios, están en [`docs
 ## Dónde vive la herramienta y QGIS
 
 - **Línea de comandos y MCP** (local): ver la siguiente sección.
-- **[Página del gerente](https://deepflowcoder.github.io/demand-planner/)** (`web/`): Pedido del día, Tienda nueva y Vista regional. Funciona sin cuentas, guardando los
+- **[Página del gerente](https://deepflowcoder.github.io/demand-planner/)** (`web/`): Pedido del día (abre en el último día en vivo), Tienda nueva, Piloto y Vista regional. Funciona sin cuentas, guardando los
   pedidos en el navegador, o con Firebase (plan Spark, sin pago). Todavía no está publicada en un proyecto de Firebase;
   ver [la decisión](docs/decisions/004-donde-vive.md) y [la referencia técnica](docs/reference.md).
 - **QGIS 3.44 LTR**: el modelo [`geo/trade_areas.model3`](geo/trade_areas.model3) calcula la zona de influencia de cada
@@ -124,7 +124,8 @@ El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdade
 
 El banco de pruebas decide con diferencias pareadas, tienda por tienda; ver
 [la decisión](docs/decisions/006-comparaciones-pareadas.md). La herramienta usa LightGBM en la cadena (corrida
-nocturna, página del gerente y niveles de servicio) y AutoETS con los CSV de una sola tienda, porque son los más
+nocturna, repetición de la página del gerente y niveles de servicio; el último día en vivo usa el campeón de la
+noche, que muestra la vista Piloto) y AutoETS con los CSV de una sola tienda, porque son los más
 baratos que ganan con claridad al mismo día de la semana pasada, corren sin llaves en un CPU y caben en la corrida
 nocturna y en la página. El detalle de cada modelo está en [`docs/reference.md`](docs/reference.md).
 
@@ -216,8 +217,8 @@ un pronóstico de ventas.
 - El censo y los competidores son de una sola edición (Censo 2020, DENUE) y no cambian en el tiempo de la simulación.
 - Solo las variables de la zona con correlación alta en la tabla «Contra la verdad» se recuperan; para las demás los
   modelos no distinguen el efecto del ruido, y en las tiendas nuevas se debe leer el intervalo antes de afirmar una mejora.
-- El pronóstico de la herramienta (LightGBM en la cadena, AutoETS con un CSV de una tienda) solo conoce las ventas y
-  el calendario; cuando falta historia o hay promociones no hay nada más que lo corrija.
+- El pronóstico de la herramienta (LightGBM o el campeón de la noche en la cadena, AutoETS con un CSV de una tienda)
+  solo conoce las ventas y el calendario; cuando falta historia o hay promociones no hay nada más que lo corrija.
 - El pedido se envía a un proveedor fuera de la herramienta.
 
 ## Siguientes pasos
