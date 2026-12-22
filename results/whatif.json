@@ -1,0 +1,203 @@
+{
+  "added_delivery_days": {
+    "ALM": [
+      5
+    ],
+    "BOT": [
+      6
+    ],
+    "REF": [
+      5
+    ]
+  },
+  "allocation_history_days": 84,
+  "capacity_units": {
+    "baseline": 40422,
+    "capacity-x1.5": 60633,
+    "extra-delivery-day": 40422,
+    "reallocate-shelf": 40406
+  },
+  "cohort_series": 1000,
+  "cohort_stores": 94,
+  "first_cutoff": "2026-06-01",
+  "last_cutoff": "2026-11-23",
+  "remaining_lost_margin_mxn": 436644.20000000007,
+  "replay_days": 176,
+  "results": {
+    "lightgbm": {
+      "baseline": {
+        "holding_mxn": 38897.162609589024,
+        "lost_mxn": 494614.2200000002,
+        "total_ci95": [
+          501070.023160274,
+          755848.1891035958
+        ],
+        "total_mxn": 620814.7326095891,
+        "waste_mxn": 87303.34999999998
+      },
+      "capacity-x1.5": {
+        "holding_mxn": 52677.10663013698,
+        "lost_mxn": 160730.85999999993,
+        "lost_saving_ci95": [
+          256707.95675,
+          419889.7652499998
+        ],
+        "lost_saving_mxn": 333883.36000000004,
+        "saving_ci95": [
+          243755.2702905822,
+          404771.88168133545
+        ],
+        "saving_mxn": 320103.41597945214,
+        "share_of_remaining_lost_margin": 0.7646577236111232,
+        "stores": 94,
+        "stores_cheaper": 78,
+        "total_ci95": [
+          248534.3524861301,
+          363347.3857273972
+        ],
+        "total_mxn": 300711.31663013704,
+        "verdict": "helps",
+        "waste_mxn": 87303.34999999998
+      },
+      "extra-delivery-day": {
+        "holding_mxn": 38342.96637671233,
+        "lost_mxn": 244161.53999999998,
+        "lost_saving_ci95": [
+          198777.15649999995,
+          307515.47325000004
+        ],
+        "lost_saving_mxn": 250452.68000000008,
+        "saving_ci95": [
+          199683.0171746575,
+          307825.8407472603
+        ],
+        "saving_mxn": 251006.8762328767,
+        "share_of_remaining_lost_margin": 0.5735852669060989,
+        "stores": 94,
+        "stores_cheaper": 94,
+        "total_ci95": [
+          294596.6983614726,
+          460300.631095548
+        ],
+        "total_mxn": 369807.8563767123,
+        "verdict": "helps",
+        "waste_mxn": 87303.34999999998
+      },
+      "reallocate-shelf": {
+        "holding_mxn": 36630.46783561644,
+        "lost_mxn": 524945.9699999997,
+        "lost_saving_ci95": [
+          -70132.23824999995,
+          13427.47225000001
+        ],
+        "lost_saving_mxn": -30331.749999999993,
+        "saving_ci95": [
+          -66141.66450119858,
+          17275.26696969172
+        ],
+        "saving_mxn": -26202.685226027388,
+        "share_of_remaining_lost_margin": -0.06946559693223908,
+        "stores": 94,
+        "stores_cheaper": 30,
+        "total_ci95": [
+          533268.2603840753,
+          776785.0092299657
+        ],
+        "total_mxn": 647017.4178356165,
+        "verdict": "not separable from no change",
+        "waste_mxn": 85440.98
+      }
+    },
+    "perfect-demand": {
+      "baseline": {
+        "holding_mxn": 23761.379356164376,
+        "lost_mxn": 436644.2000000002,
+        "total_ci95": [
+          376241.40532979456,
+          611592.5060092465
+        ],
+        "total_mxn": 485725.14935616445,
+        "waste_mxn": 25319.570000000003
+      },
+      "capacity-x1.5": {
+        "holding_mxn": 26611.58527397261,
+        "lost_mxn": 96790.30000000003,
+        "lost_saving_ci95": [
+          261025.352,
+          428112.22600000014
+        ],
+        "lost_saving_mxn": 339853.9,
+        "saving_ci95": [
+          258638.85003030824,
+          424516.43338561646
+        ],
+        "saving_mxn": 337003.6940821918,
+        "share_of_remaining_lost_margin": 0.7783314194944075,
+        "stores": 94,
+        "stores_cheaper": 89,
+        "total_ci95": [
+          111498.42544657536,
+          195288.47032773963
+        ],
+        "total_mxn": 148721.4552739726,
+        "verdict": "helps",
+        "waste_mxn": 25319.570000000003
+      },
+      "extra-delivery-day": {
+        "holding_mxn": 21896.45435616438,
+        "lost_mxn": 154385.24000000002,
+        "lost_saving_ci95": [
+          218909.76474999997,
+          353004.3547499999
+        ],
+        "lost_saving_mxn": 282258.95999999996,
+        "saving_ci95": [
+          221047.6087739726,
+          354795.09614862996
+        ],
+        "saving_mxn": 284123.88499999995,
+        "share_of_remaining_lost_margin": 0.646427823843761,
+        "stores": 94,
+        "stores_cheaper": 94,
+        "total_ci95": [
+          151236.53735667808,
+          261085.44921061644
+        ],
+        "total_mxn": 201601.26435616438,
+        "verdict": "helps",
+        "waste_mxn": 25319.570000000003
+      },
+      "reallocate-shelf": {
+        "holding_mxn": 22293.840554794522,
+        "lost_mxn": 453984.0300000001,
+        "lost_saving_ci95": [
+          -61093.75500000006,
+          29523.602999999977
+        ],
+        "lost_saving_mxn": -17339.830000000013,
+        "saving_ci95": [
+          -58744.85665565069,
+          31916.887577910937
+        ],
+        "saving_mxn": -14993.391198630157,
+        "share_of_remaining_lost_margin": -0.03971157752696591,
+        "stores": 94,
+        "stores_cheaper": 33,
+        "total_ci95": [
+          400637.8057482876,
+          618668.4175604454
+        ],
+        "total_mxn": 500718.5405547946,
+        "verdict": "not separable from no change",
+        "waste_mxn": 24440.670000000013
+      }
+    }
+  },
+  "scenarios": [
+    "baseline",
+    "reallocate-shelf",
+    "extra-delivery-day",
+    "capacity-x1.5"
+  ],
+  "schema_version": 1
+}

@@ -16,6 +16,7 @@ results/*
 !results/spatial.json
 !results/sites.json
 !results/live.json
+!results/whatif.json
 web/node_modules/
 web/dist/
 web/data/
