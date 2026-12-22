@@ -13,6 +13,7 @@ from demand_planner.bench.forecast import BIGQUERY, forecast
 from demand_planner.bench.models import Forecaster, uncensor
 from demand_planner.bench.panel import KEY, WINDOW, load_public
 from demand_planner.bench.sandbox import Unavailable, assert_no_billing, bigquery, observed_sales, rejected
+from demand_planner.bench.whatif import extra_delivery_days, reallocate_capacity, whatif
 from fixtures.bench_chain import bench_chain
 
 
@@ -264,3 +265,48 @@ def test_a_carried_bigquery_row_must_come_from_the_same_window_and_only_bigquery
     assert statuses["timesfm-2.5"] == "Not run."
     with pytest.raises(ValueError, match="cohort_series"):
         carried_rows(unscored, path, {}, {**window, "cohort_series": 64})
+
+
+def test_added_delivery_day_splits_the_longest_gap_of_each_supplier(chain):
+    """The captain asked for one more delivery day for REF (Mon Wed Fri), BOT (Tue Thu Sat) and ALM (Mon Thu)."""
+    suppliers = pd.read_csv(chain / "generated" / "suppliers.csv").set_index("supplier_id")["delivery_days"]
+    days = {s: tuple(map(int, text.split())) for s, text in suppliers.items()}
+    # Monday is 0: REF gains Saturday, BOT Sunday, ALM Saturday; the daily suppliers keep every day.
+    assert extra_delivery_days(days) == {
+        "PAN": (0, 1, 2, 3, 4, 5, 6),
+        "LAC": (0, 1, 2, 3, 4, 5, 6),
+        "REF": (0, 2, 4, 5),
+        "BOT": (1, 3, 5, 6),
+        "ALM": (0, 3, 5),
+    }
+
+
+def test_reallocated_shelf_keeps_each_stores_total_and_follows_the_weight():
+    """Same total space per store: more cases go where margin times demand is larger, never past the old total."""
+    products = pd.DataFrame(
+        {
+            "shelf_capacity_units": [12, 12, 12, 30],
+            "case_size": [6, 6, 6, 10],
+            "store_id": [1, 1, 1, 2],
+        }
+    )
+    capacity = reallocate_capacity(products, products["store_id"].to_numpy(), np.array([8.0, 1.0, 1.0, 1.0]))
+    assert capacity[:3].tolist() == [24, 6, 6] and capacity[3] == 30
+    assert capacity[:3].sum() <= 36
+
+
+def test_whatif_replays_the_leaderboard_baseline_and_separates_a_larger_shelf(chain, tmp_path):
+    """Each what-if scores the leaderboard's own replay: the baseline must equal the leaderboard to the peso."""
+    public, truth, model = chain / "generated", chain / "truth", "seasonal-naive"
+    forecast(public, tmp_path / "forecasts", (model,), {}, weeks=3, cohort_only=True, size=64)
+    board = evaluate(public, truth, tmp_path / "forecasts", tmp_path / "results")
+    record = whatif(
+        public, truth, tmp_path / "forecasts", tmp_path / "whatif.json", tmp_path / "results/leaderboard.json", model
+    )
+    for name, row in (("perfect-demand", board["perfect_demand"]), (model, board["costs"][model])):
+        assert record["results"][name]["baseline"]["total_mxn"] == pytest.approx(row["total_mxn"], rel=1e-9)
+    bigger = record["results"]["perfect-demand"]["capacity-x1.5"]
+    assert bigger["saving_mxn"] >= 0 and bigger["stores_cheaper"] <= bigger["stores"]
+    assert bigger["verdict"] in ("helps", "hurts", "not separable from no change")
+    assert record["added_delivery_days"] == {"REF": [5], "BOT": [6], "ALM": [5]}
+    assert json.loads((tmp_path / "whatif.json").read_text()) == record

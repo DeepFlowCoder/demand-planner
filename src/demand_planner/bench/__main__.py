@@ -9,6 +9,7 @@ from .models import CORE, FOUNDATION
 from .panel import SAMPLE
 from .reporting import render, track
 from .sandbox import Unavailable, bigquery, connect
+from .whatif import whatif
 
 
 def main() -> None:
@@ -40,6 +41,13 @@ def main() -> None:
     score.add_argument("--output", type=Path, default=Path("results"))
     score.add_argument("--carry", type=Path, help="earlier leaderboard whose sandbox rows are kept, marked not rerun")
     score.add_argument("--mlflow-db", type=Path)
+    shelf = commands.add_parser("whatif", help="replay shelf, delivery and capacity what-ifs on stored forecasts")
+    shelf.add_argument("--public", type=Path, default=Path("data/generated"))
+    shelf.add_argument("--truth", type=Path, default=Path("data/truth"))
+    shelf.add_argument("--forecasts", required=True, type=Path)
+    shelf.add_argument("--leaderboard", type=Path, default=Path("results/leaderboard.json"))
+    shelf.add_argument("--forecaster", default="lightgbm", choices=(*CORE, *FOUNDATION))
+    shelf.add_argument("--output", type=Path, default=Path("results/whatif.json"))
     markdown = commands.add_parser("render", help="generate the README table from the current leaderboard")
     markdown.add_argument("--leaderboard", type=Path, default=Path("results/leaderboard.json"))
     markdown.add_argument("--readme", type=Path)
@@ -75,6 +83,9 @@ def main() -> None:
         print(f"Scored {len(record['by_cut'])} model-cut results. {record['decision']['reason']}")
         if args.mlflow_db is not None:
             track(args.output / "leaderboard.json", args.mlflow_db)
+    elif args.command == "whatif":
+        record = whatif(args.public, args.truth, args.forecasts, args.output, args.leaderboard, args.forecaster)
+        print(f"Wrote {args.output}: {len(record['scenarios']) - 1} what-ifs on {len(record['results'])} forecasts.")
     else:
         render(args.leaderboard, args.readme)
 

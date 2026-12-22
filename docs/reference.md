@@ -79,6 +79,11 @@ committed row, run `evaluate` with `--carry results/leaderboard.json` before ove
 same cutoffs and cohort is kept and marked `rerun: false`. A carried row has no per-store costs, so it never enters the
 paired comparison or decides the winner.
 
+`python -m demand_planner.bench whatif --forecasts <dir>` replays the same stored forecasts, and perfect demand, with
+three changed inputs (shelf space reallocated within each store, one more delivery day per supplier, shelf capacity
+times 1.5) and writes `results/whatif.json`; the baseline of each must equal the leaderboard's total. The order engine's
+defaults do not change.
+
 `make bench-ci` runs a reduced two-cut comparison twice without keys or pretrained checkpoints and
 checks that the JSON and table match across runs.
 
