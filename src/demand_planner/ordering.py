@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from demand_planner.bench.models import finalize, last_week
 from demand_planner.bench.panel import MIN_HISTORY, QUANTILES, WINDOW
 from demand_planner.data.catalog import LEAD_TIME_DAYS
+from demand_planner.forecaster import store_forecast
 from demand_planner.orders import horizons
 from demand_planner.tool.engine import suggest_lines
 
@@ -202,7 +202,7 @@ def suggest(sales_path: Path, inventory_path: Path, as_of: dt.date | None = None
 
     catalog = inventory.set_index("product_id").loc[keep].reset_index()
     values = wide.loc[keep].to_numpy(float)
-    preds = finalize(last_week(values, calibrated=True), len(keep), "ventas.csv").astype(np.float32)
+    preds = store_forecast(values, pd.Timestamp(last), "ventas.csv")
     pairs = [horizons(last.weekday(), days, LEAD_TIME_DAYS) for days in catalog["delivery_days"]]
     catalog["supplier_id"] = ""
     lines = suggest_lines(

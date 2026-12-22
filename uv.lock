@@ -404,19 +404,19 @@ name = "demand-planner"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "lightgbm" },
+    { name = "mlforecast" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "pyarrow" },
+    { name = "statsforecast" },
 ]
 
 [package.dev-dependencies]
 bench = [
     { name = "alembic" },
-    { name = "lightgbm" },
     { name = "mlflow-skinny" },
-    { name = "mlforecast" },
     { name = "sqlalchemy" },
-    { name = "statsforecast" },
 ]
 dev = [
     { name = "mcp" },
@@ -443,19 +443,19 @@ spatial = [
 
 [package.metadata]
 requires-dist = [
+    { name = "lightgbm", specifier = ">=4.6,<5" },
+    { name = "mlforecast", specifier = ">=1.0,<2" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pyarrow", specifier = ">=17" },
+    { name = "statsforecast", specifier = ">=2.0,<3" },
 ]
 
 [package.metadata.requires-dev]
 bench = [
     { name = "alembic", specifier = ">=1.16,<2" },
-    { name = "lightgbm", specifier = ">=4.6,<5" },
     { name = "mlflow-skinny", specifier = ">=3,<4" },
-    { name = "mlforecast", specifier = ">=1.0,<2" },
     { name = "sqlalchemy", specifier = ">=2,<3" },
-    { name = "statsforecast", specifier = ">=2.0,<3" },
 ]
 dev = [
     { name = "mcp", specifier = ">=1.2,<2" },

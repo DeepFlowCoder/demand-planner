@@ -33,9 +33,9 @@ def test_order_prints_the_suggestion_and_writes_the_reasons(tmp_path, capsys, no
     assert "Pedido sugerido al cierre del lunes 2026-11-30 (60 días de ventas" in printed
     saved = pd.read_csv(out)
     cola = saved[saved["producto"] == "Cola 600 ml"].iloc[0]
-    # 60 days of the example store; 36 = 95% service demand (35) + 1 on display, 20 on the shelf, cases of 6.
+    # 60 days of the example store, forecast by AutoETS: 20 on the shelf and 14 short, so three cases of 6.
     assert (cola["pedir_unidades"], cola["pedir_cajas"], cola["existencia"]) == (18, 3, 20)
-    assert "faltan 16" in cola["motivo"]
+    assert "faltan 14" in cola["motivo"]
 
 
 def test_a_date_before_the_last_sale_orders_as_of_that_day():

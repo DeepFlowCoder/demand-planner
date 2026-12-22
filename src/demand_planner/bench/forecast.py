@@ -36,6 +36,7 @@ def forecast(
     size: int = SAMPLE,
     last_cutoff: str | None = None,
     resume: bool = False,
+    jobs: int = 1,
 ) -> None:
     """Each finished model is recorded in progress.json, so resume continues a stopped run with the same options."""
     for name, path in checkpoints.items():
@@ -79,7 +80,7 @@ def forecast(
         if model in FOUNDATION and checkpoint is None:
             statuses[model] = "Not run: local checkpoint not provided."
             continue
-        runner = Forecaster(model, checkpoint)
+        runner = Forecaster(model, checkpoint, jobs)
         model_dir = output / model
         # A model stopped midway starts over: it writes every origin file again, with the same names.
         model_dir.mkdir(exist_ok=resume)

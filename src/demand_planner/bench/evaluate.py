@@ -1,5 +1,6 @@
 """Demand is revealed here, after daily forecasts exist as sealed artifacts."""
 
+import itertools
 import json
 from pathlib import Path
 
@@ -62,18 +63,74 @@ def read_predictions(path: Path, keys: pd.MultiIndex, h: np.ndarray, cutoff: pd.
     return result
 
 
-def select_winner(cost_rows: dict[str, dict], complete: bool) -> dict:
+def paired_differences(store_costs: pd.DataFrame, draws: np.ndarray) -> list[dict]:
+    """For every pair, the cheaper contender's saving over the other with a paired store-bootstrap interval.
+
+    Both totals of a draw come from the same resampled stores, so store-level noise shared by the two contenders
+    cancels in the difference and a pair can be separated while their marginal intervals overlap. `cheaper` is the
+    contender with the lower total, so `saving_mxn` is positive; the pair is `separated` when the interval of the
+    difference excludes zero.
+    """
+    totals = store_costs.sum()
+    pairs = []
+    for cheaper, other in itertools.combinations(sorted(totals.index, key=lambda name: (totals[name], name)), 2):
+        saving = (store_costs[other] - store_costs[cheaper]).to_numpy()
+        low, high = cluster_interval(saving, draws)
+        pairs.append(
+            {
+                "cheaper": cheaper,
+                "other": other,
+                "saving_mxn": float(saving.sum()),
+                "saving_ci95": [low, high],
+                "stores_cheaper": int((saving > 0).sum()),
+                "stores": len(saving),
+                "separated": bool(low > 0),
+            }
+        )
+    return pairs
+
+
+def select_winner(pairs: list[dict], complete: bool) -> dict:
+    """The cheapest contender wins only when every paired interval against it excludes zero."""
     if not complete:
         return {"winner": None, "reason": "Not all eligible contenders were scored on the full comparison cohort."}
-    ranked = sorted(cost_rows, key=lambda name: cost_rows[name]["total_mxn"])
-    first = ranked[0]
-    upper = cost_rows[first]["total_ci95"][1]
-    if any(upper >= cost_rows[name]["total_ci95"][0] for name in ranked[1:]):
-        return {"winner": None, "reason": "95% cost intervals overlap."}
-    return {"winner": first, "reason": "The lowest cost interval is strictly below every other contender's."}
+    first = pairs[0]["cheaper"]
+    unseparated = [p["other"] for p in pairs if p["cheaper"] == first and not p["separated"]]
+    if unseparated:
+        return {
+            "winner": None,
+            "reason": f"The paired 95% interval of the cost difference spans zero between {first} and "
+            f"{', '.join(unseparated)}.",
+        }
+    return {
+        "winner": first,
+        "reason": "Its paired 95% interval of the cost difference excludes zero against every other contender.",
+    }
 
 
-def evaluate(public: Path, truth: Path, forecasts: Path, output: Path) -> dict:
+def carried_rows(contenders: dict, carry: Path | None, cost_rows: dict) -> tuple[dict, dict]:
+    """Sandbox contenders that need the owner's Google sign-in keep their row from an earlier committed run.
+
+    Their per-store costs were never saved, so they get no paired difference and never decide the winner.
+    """
+    if carry is None:
+        return contenders, {}
+    earlier = json.loads(carry.read_text())
+    statuses, rows = dict(contenders), {}
+    for name, status in contenders.items():
+        if name in cost_rows or not isinstance(status, str) or name not in earlier["contenders"]:
+            continue
+        if name in earlier["costs"]:
+            rows[name] = {**earlier["costs"][name], "rerun": False}
+            statuses[name] = (
+                f"Not rerun: total kept from the run of {earlier['last_cutoff']}; it needs a Google sign-in."
+            )
+        else:
+            statuses[name] = earlier["contenders"][name]
+    return statuses, rows
+
+
+def evaluate(public: Path, truth: Path, forecasts: Path, output: Path, carry: Path | None = None) -> dict:
     session = json.loads((forecasts / "session.json").read_text())
     cutoffs = pd.DatetimeIndex(session["cutoffs"])
     dates = pd.date_range(cutoffs[0], cutoffs[-1])
@@ -93,7 +150,7 @@ def evaluate(public: Path, truth: Path, forecasts: Path, output: Path) -> dict:
     clusters, stores = pd.factorize(keys.get_level_values("store_id"), sort=True)
     draws = np.random.default_rng(20261204).integers(len(stores), size=(2000, len(stores)))
     products = panel.series.iloc[ids]
-    by_model, cost_rows, scored_cuts = {}, {}, []
+    by_model, cost_rows, store_totals, scored_cuts = {}, {}, {}, []
     active = {**session["contenders"], "perfect-demand": {}}
     for name, status in active.items():
         if not isinstance(status, dict):
@@ -122,12 +179,14 @@ def evaluate(public: Path, truth: Path, forecasts: Path, output: Path) -> dict:
         by_model[name] = daily
         store_costs = daily.groupby("store_id")[COSTS].sum().reindex(stores)
         totals = store_costs.sum().to_dict()
+        store_totals[name] = store_costs.sum(axis=1)
         cost_rows[name] = {
             **totals,
             "total_mxn": sum(totals.values()),
             "total_ci95": cluster_interval(store_costs.sum(axis=1).to_numpy(), draws),
         }
     oracle = cost_rows.pop("perfect-demand")
+    store_totals.pop("perfect-demand")
     oracle["lower_cost_contenders"] = sorted(
         name for name, row in cost_rows.items() if row["total_mxn"] < oracle["total_mxn"]
     )
@@ -135,6 +194,8 @@ def evaluate(public: Path, truth: Path, forecasts: Path, output: Path) -> dict:
         pd.read_csv(public / "cuts.csv", usecols=["cutoff"])["cutoff"].drop_duplicates()
     ).sort_values()
     full = len(ids) == SAMPLE and cutoffs.equals(published_cuts) and session["lightgbm_trains_on_full_panel"]
+    pairs = paired_differences(pd.DataFrame(store_totals), draws) if len(store_totals) > 1 else []
+    contenders, carried = carried_rows(session["contenders"], carry, cost_rows)
     ranking = {
         "schema_version": 1,
         "first_cutoff": str(cutoffs[0].date()),
@@ -144,10 +205,11 @@ def evaluate(public: Path, truth: Path, forecasts: Path, output: Path) -> dict:
         "cohort_series": len(ids),
         "cohort_stores": len(stores),
         "full_comparison_window": full,
-        "contenders": session["contenders"],
-        "costs": cost_rows,
+        "contenders": contenders,
+        "costs": {**cost_rows, **carried},
+        "pairs": pairs,
         "perfect_demand": oracle,
-        "decision": select_winner(cost_rows, full and all(name in cost_rows for name in (*CORE, *FOUNDATION))),
+        "decision": select_winner(pairs, full and all(name in cost_rows for name in (*CORE, *FOUNDATION))),
         "by_cut": scored_cuts,
     }
     if not cost_rows:

@@ -20,7 +20,24 @@ def table(record: dict) -> str:
     money = lambda value: f"{value:,.2f}"  # noqa: E731
     for name, costs in {**record["costs"], "perfect-demand": record["perfect_demand"]}.items():
         fields = [money(costs[k]) for k in ("lost_mxn", "waste_mxn", "holding_mxn", "total_mxn")]
-        rows.append(f"| {name} | {' | '.join(fields)} | {' – '.join(map(money, costs['total_ci95']))} |")
+        mark = "" if costs.get("rerun", True) else " (not rerun)"
+        rows.append(f"| {name}{mark} | {' | '.join(fields)} | {' – '.join(map(money, costs['total_ci95']))} |")
+    if record["pairs"]:
+        rows.extend(
+            [
+                "",
+                "Paired differences on the same store draws; a pair is separated when the interval excludes zero.",
+                "",
+                "| Cheaper | Than | Saving (MXN) | 95% paired interval (MXN) | Stores cheaper | Separated |",
+                "| --- | --- | ---: | ---: | ---: | :---: |",
+            ]
+        )
+        for p in record["pairs"]:
+            interval = " – ".join(map(money, p["saving_ci95"]))
+            rows.append(
+                f"| {p['cheaper']} | {p['other']} | {money(p['saving_mxn'])} | {interval} | "
+                f"{p['stores_cheaper']} of {p['stores']} | {'yes' if p['separated'] else 'no'} |"
+            )
     rows.extend(["", f"Decision: {record['decision']['winner'] or 'no winner'}. {record['decision']['reason']}", ""])
     better = record["perfect_demand"]["lower_cost_contenders"]
     if better:

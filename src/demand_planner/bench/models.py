@@ -1,5 +1,6 @@
 """Forecast adapters. No adapter takes a data path or any realized target."""
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,7 @@ from .panel import QCOLS, QUANTILES, Panel
 
 H = 7
 GLOBAL_WINDOW = 371  # include the previous occurrence of annual events before forecasting them again
-CORE = ("seasonal-naive", "manager-last-week", "autoets", "lightgbm")
+CORE = ("seasonal-naive", "stockout-aware-naive", "manager-last-week", "autoets", "lightgbm")
 FOUNDATION = ("chronos-2", "timesfm-2.5")
 
 
@@ -33,12 +34,32 @@ def last_week(values: np.ndarray, calibrated: bool) -> np.ndarray:
     return point + offsets[:, None, :]
 
 
-def autoets(values: np.ndarray, ids: np.ndarray, cutoff: pd.Timestamp) -> np.ndarray:
+def uncensor(values: np.ndarray, stockout: np.ndarray) -> np.ndarray:
+    """Replace each stockout day's sales with the median of that weekday's non-stockout days in the window.
+
+    A stockout day shows what was on the shelf, not what customers wanted, and Sundays stock out far more often
+    than weekdays, so the plain last-week forecast under-forecasts them. The window ends on the forecast origin, so
+    columns of the same weekday are 7 apart counting back from the last one. A weekday with no non-stockout day in
+    the window keeps its observed sales.
+    """
+    result = values.copy()
+    for offset in range(7):
+        columns = np.arange(values.shape[1] - 1 - offset, -1, -7)
+        day, flag = values[:, columns], stockout[:, columns]
+        clean = np.where(flag, np.nan, day)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            median = np.nanmedian(clean, axis=1)
+        result[:, columns] = np.where(flag & np.isfinite(median)[:, None], median[:, None], day)
+    return result
+
+
+def autoets(values: np.ndarray, ids: np.ndarray, cutoff: pd.Timestamp, jobs: int = 1) -> np.ndarray:
     from statsforecast import StatsForecast
     from statsforecast.models import AutoETS
 
     history = training_frame(values, ids, cutoff).dropna()
-    model = StatsForecast(models=[AutoETS(season_length=7)], freq="D", n_jobs=1)
+    model = StatsForecast(models=[AutoETS(season_length=7)], freq="D", n_jobs=jobs)
     predictions = model.forecast(df=history, h=H, level=[60, 80, 90]).sort_values(["unique_id", "ds"])
     columns = ["AutoETS-lo-80", "AutoETS", "AutoETS-hi-60", "AutoETS-hi-80", "AutoETS-hi-90"]
     return predictions[columns].to_numpy().reshape(len(ids), H, len(QUANTILES))
@@ -55,15 +76,26 @@ class GlobalLightGBM:
         self.last_fit = None
 
     def __call__(self, panel: Panel, i: int, ids: np.ndarray, cohort_only: bool) -> np.ndarray:
+        train_ids = ids if cohort_only else np.flatnonzero(panel.eligible(i))
+        return self.forecast(
+            panel.dates[i],
+            panel.observed(i, ids, 3 * H),
+            ids,
+            lambda: (panel.observed(i, train_ids, GLOBAL_WINDOW), train_ids),
+        )
+
+    def forecast(self, cutoff: pd.Timestamp, recent: np.ndarray, ids: np.ndarray, training) -> np.ndarray:
+        """Quantiles for the week after `cutoff` from the last 21 days of each series in `recent`.
+
+        The model is refit weekly; `training()` is called only then and returns the long history and its ids.
+        """
         from lightgbm import LGBMRegressor
         from mlforecast import MLForecast
 
-        cutoff = panel.dates[i]
         last = cutoff + pd.Timedelta(days=H)
-        # Refit weekly; predictions use only the cohort's most recent observations.
         if self.last_fit is None or (cutoff - self.last_fit).days >= 7:
-            train_ids = ids if cohort_only else np.flatnonzero(panel.eligible(i))
-            df = training_frame(panel.observed(i, train_ids, GLOBAL_WINDOW), train_ids, cutoff).dropna()
+            values, train_ids = training()
+            df = training_frame(values, train_ids, cutoff).dropna()
             history = _calendar(df, df["ds"].min(), cutoff)
             self.model = MLForecast(
                 models={
@@ -88,7 +120,7 @@ class GlobalLightGBM:
             )
             self.model.fit(history, static_features=[], keep_last_n=3 * H)
             self.last_fit = cutoff
-        df = training_frame(panel.observed(i, ids, 3 * H), ids, cutoff)
+        df = training_frame(recent, ids, cutoff)
         history = _calendar(df, df["ds"].min(), cutoff)
         future_dates = pd.date_range(cutoff + pd.Timedelta(days=1), last)
         future = pd.DataFrame({"unique_id": np.repeat(ids, H), "ds": np.tile(future_dates, len(ids))})
@@ -146,8 +178,9 @@ def finalize(predictions: np.ndarray, series: int, source: str) -> np.ndarray:
 
 
 class Forecaster:
-    def __init__(self, name: str, checkpoint: Path | None) -> None:
+    def __init__(self, name: str, checkpoint: Path | None, jobs: int = 1) -> None:
         self.name = name
+        self.jobs = jobs
         self.global_model = GlobalLightGBM() if name == "lightgbm" else None
         self.foundation = LocalFoundation(name, checkpoint) if name in FOUNDATION else None
 
@@ -160,7 +193,9 @@ class Forecaster:
             if self.foundation:
                 predictions = self.foundation(values)
             elif self.name == "autoets":
-                predictions = autoets(values, ids, date)
+                predictions = autoets(values, ids, date, self.jobs)
+            elif self.name == "stockout-aware-naive":
+                predictions = last_week(uncensor(values[:, -28:], panel.stockouts(i, ids, 28)), calibrated=True)
             else:
                 predictions = last_week(values, calibrated=self.name == "seasonal-naive")
         return finalize(predictions, len(ids), f"{self.name} at {date.date()}")

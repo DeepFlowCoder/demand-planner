@@ -8,3 +8,4 @@ condicionan todas las demás.
 3. [QGIS para la geografía](003-qgis.md)
 4. [Dónde vive la herramienta](004-donde-vive.md)
 5. [Local por omisión: CSV propio y MCP de solo lectura](005-local-y-mcp.md)
+6. [Decidir con diferencias pareadas](006-comparaciones-pareadas.md)

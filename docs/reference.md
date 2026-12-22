@@ -113,7 +113,7 @@ applies when the stages run directly.
 - Total MXN is lost unit margin, discarded units at cost, and daily holding cost at 25% of unit cost per year. The
   perfect-demand reference uses realized demand as every quantile and follows the same order policy. It measures the
   effect of removing forecast error, not a guaranteed lower bound. The report names any contender that costs less.
-  A winner needs a complete cohort and an interval strictly below every other scored contender's.
+  A winner needs a complete cohort and a paired 95% store-bootstrap interval of its cost difference that excludes zero against every other scored contender; overlapping marginal intervals do not block it.
 - BigQuery ARIMA_PLUS and AI.FORECAST run only when `BIGQUERY_PROJECT` names a Google Cloud project without billing,
   such as a BigQuery sandbox, reachable with Application Default Credentials. Before forecasting, `make bench` reads the
   project's billing status with `gcloud` and refreshes the credentials, and stops if billing is on or unreadable or the
@@ -135,17 +135,45 @@ Full comparison window: 1,000 series across 94 stores; 26 weekly cut(s) and 176 
 | Contender | Lost margin (MXN) | Waste (MXN) | Holding (MXN) | Total (MXN) | 95% interval (MXN) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | autoets | 470,560.85 | 86,060.36 | 36,572.81 | 593,194.02 | 473,121.04 – 727,926.29 |
-| bigquery-arima-plus | 476,499.77 | 87,667.13 | 35,764.93 | 599,931.83 | 480,857.20 – 732,801.35 |
+| bigquery-arima-plus (not rerun) | 476,499.77 | 87,667.13 | 35,764.93 | 599,931.83 | 480,857.20 – 732,801.35 |
 | chronos-2 | 473,121.77 | 82,248.75 | 37,427.85 | 592,798.37 | 473,986.92 – 727,737.64 |
 | lightgbm | 494,614.22 | 87,303.35 | 38,897.16 | 620,814.73 | 501,070.02 – 755,848.19 |
 | manager-last-week | 783,286.10 | 102,224.72 | 24,277.11 | 909,787.93 | 768,551.23 – 1,068,334.01 |
 | seasonal-naive | 504,756.24 | 196,197.58 | 37,129.16 | 738,082.98 | 607,045.30 – 885,226.77 |
+| stockout-aware-naive | 513,815.80 | 173,300.32 | 36,684.44 | 723,800.56 | 595,475.66 – 868,647.15 |
 | timesfm-2.5 | 472,353.59 | 79,240.45 | 36,247.55 | 587,841.59 | 468,617.01 – 720,938.28 |
 | perfect-demand | 436,644.20 | 25,319.57 | 23,761.38 | 485,725.15 | 376,241.41 – 611,592.51 |
 
-Decision: no winner. 95% cost intervals overlap.
+Paired differences on the same store draws; a pair is separated when the interval excludes zero.
+
+| Cheaper | Than | Saving (MXN) | 95% paired interval (MXN) | Stores cheaper | Separated |
+| --- | --- | ---: | ---: | ---: | :---: |
+| timesfm-2.5 | chronos-2 | 4,956.78 | 1,288.32 – 8,945.41 | 62 of 94 | yes |
+| timesfm-2.5 | autoets | 5,352.43 | 1,779.65 – 8,977.79 | 66 of 94 | yes |
+| timesfm-2.5 | lightgbm | 32,973.14 | 23,974.69 – 43,157.13 | 81 of 94 | yes |
+| timesfm-2.5 | stockout-aware-naive | 135,958.97 | 108,951.41 – 165,598.52 | 90 of 94 | yes |
+| timesfm-2.5 | seasonal-naive | 150,241.39 | 119,894.09 – 184,280.59 | 90 of 94 | yes |
+| timesfm-2.5 | manager-last-week | 321,946.34 | 288,371.87 – 359,214.24 | 94 of 94 | yes |
+| chronos-2 | autoets | 395.66 | -4,067.04 – 4,919.67 | 41 of 94 | no |
+| chronos-2 | lightgbm | 28,016.37 | 19,060.94 – 37,837.68 | 79 of 94 | yes |
+| chronos-2 | stockout-aware-naive | 131,002.20 | 105,207.96 – 160,578.19 | 90 of 94 | yes |
+| chronos-2 | seasonal-naive | 145,284.61 | 116,366.77 – 178,649.39 | 91 of 94 | yes |
+| chronos-2 | manager-last-week | 316,989.56 | 283,087.92 – 354,209.77 | 94 of 94 | yes |
+| autoets | lightgbm | 27,620.71 | 18,462.27 – 38,027.31 | 76 of 94 | yes |
+| autoets | stockout-aware-naive | 130,606.54 | 104,502.55 – 160,037.21 | 92 of 94 | yes |
+| autoets | seasonal-naive | 144,888.96 | 115,640.44 – 178,505.02 | 92 of 94 | yes |
+| autoets | manager-last-week | 316,593.91 | 283,019.74 – 353,844.34 | 94 of 94 | yes |
+| lightgbm | stockout-aware-naive | 102,985.83 | 80,676.65 – 126,919.12 | 88 of 94 | yes |
+| lightgbm | seasonal-naive | 117,268.25 | 91,943.10 – 144,575.78 | 86 of 94 | yes |
+| lightgbm | manager-last-week | 288,973.20 | 258,625.92 – 322,143.84 | 94 of 94 | yes |
+| stockout-aware-naive | seasonal-naive | 14,282.42 | 7,963.30 – 21,218.27 | 60 of 94 | yes |
+| stockout-aware-naive | manager-last-week | 185,987.37 | 157,271.88 – 215,442.73 | 86 of 94 | yes |
+| seasonal-naive | manager-last-week | 171,704.95 | 140,792.53 – 202,852.87 | 81 of 94 | yes |
+
+Decision: timesfm-2.5. Its paired 95% interval of the cost difference excludes zero against every other contender.
 
 - `bigquery-ai-forecast`: Not scored: BigQuery rejected the run (billingTierLimitExceeded): Query exceeded resource limits. This query used 28989 CPU seconds but would charge only 10M Analysis bytes. This exceeds the ratio supported by the on-demand pricing model. Please consider moving this workload to a capacity-based pricing model, which does not have this limit. 28989 CPU seconds were used, and this query must use less than 2500 CPU seconds.
+- `bigquery-arima-plus`: Not rerun: total kept from the run of 2026-11-23; it needs a Google sign-in.
 
 <!-- bench:end -->
 
@@ -219,9 +247,10 @@ brings, plus a minimum display of one piece, less shelf stock and units on the w
 capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
 days, p10/p50/p90 of the forecast, service demand, target, need, uncapped cases, both caps, which cap bound), and the
 page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The forecast
-is the benchmark's seasonal-naive with calibrated intervals, because it runs for every store and day in seconds and
-needs no keys or checkpoints; the benchmark found no winner (intervals overlap) and the exported files only need
-daily quantiles, so another forecaster can replace it. The shelf figure and the units on the way come from the
+is the benchmark's LightGBM (refit weekly on a year of the chain's history) because it beats seasonal-naive by a paired
+95% interval that excludes zero and, unlike AutoETS, finishes the 91 replay days in minutes on a CPU without keys; the
+exported files only need daily quantiles, so another forecaster can replace it. The command line and MCP forecast one
+store's own CSV with AutoETS (decision 006). The shelf figure and the units on the way come from the
 generated data; in this chain an order always arrives the next morning, so units on the way are always zero.
 
 **Pedido del día** is a replay: pick any of the 91 days that end a week before the data ends, so what happened is known.
@@ -258,8 +287,8 @@ which never reaches Google. Publishing needs a Firebase project with Anonymous s
 
 The history ends on 2026-11-30, but the chain does not stop. `make live` continues the simulation one day at a time
 with the same stock, ordering and demand rules as the history (`Inventory.day` runs both). For each new day it
-forecasts every store and product from the 28 days before it (the calibrated seasonal-naive baseline of the
-benchmark), advances the chain, and grades the forecast on that day:
+forecasts every store and product with the benchmark's LightGBM (refit weekly on a year of history, decision 006),
+advances the chain, and grades the forecast on that day:
 
 | Field | Meaning |
 | --- | --- |
