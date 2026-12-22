@@ -58,7 +58,8 @@ export async function renderPilot({ root, index, stale }) {
   const twinAll = { value: pilot.twin_all_stores.mxn_per_store_day, ci: pilot.twin_all_stores.ci95 };
   const excludes = (v) => v.ci[0] > 0 || v.ci[1] < 0;
 
-  const headline = `En ${days.length} días en vivo, las tiendas piloto costaron ${pesos(Math.abs(did.value))} por tienda y día ${did.value >= 0 ? "menos" : "más"} que las de control`;
+  // The estimate is a change against the 13 weeks before the pilot, not the gap between the groups today.
+  const headline = `En ${days.length} días en vivo, el costo por tienda y día de las tiendas piloto ${did.value >= 0 ? "bajó" : "subió"} ${pesos(Math.abs(did.value))} más que el de las de control, frente a las 13 semanas anteriores`;
   const figures = [
     { label: "Ahorro estimado", value: pesos(did.value), note: "por tienda y día, piloto contra control", hero: true },
     { label: "Intervalo de 95%", value: `${pesos(did.ci[0])} a ${pesos(did.ci[1])}`,

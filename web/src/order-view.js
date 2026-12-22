@@ -90,7 +90,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     h("p", { class: "hint" }, opening
       ? `Primer pedido de ${store.name}, hecho la tarde del ${longDate(date)}, antes de abrir el ${longDate(payload.opens)}. La tienda aún no tiene ventas: el pronóstico sale de las características de su zona (censo y competidores de INEGI).`
       : isLive
-        ? `Último día en vivo (${longDate(date)}): el pronóstico es el ${index.live_forecaster}, con el anaquel que dejó ese día. Lo que pasó se sabrá cuando transcurran los días que cubre el pedido.`
+        ? `Último día en vivo (${longDate(date)}): el pronóstico es el ${index.live_forecaster}, con el anaquel que dejó ese día. La página no muestra el resultado de un día en vivo: el pedido se guarda y se puede exportar.`
         : `Modo repetición: elige un día de las últimas 13 semanas (${first} a ${index.dates.at(-1)}). Después de enviar el pedido se muestra lo que pasó.`));
 
   if (!payload) {
@@ -233,7 +233,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     outcomeBox.hidden = false;
   };
   const saveButton = h("button", { class: "secondary", type: "button", id: "save", onClick: persist }, "Guardar pedido");
-  const sendButton = h("button", { class: "primary", type: "button", id: "send", onClick: async () => { if (await persist()) { if (isLive) statusEl.textContent += " El resultado aparece cuando pasen los días que cubre."; else showOutcome(); } } },
+  const sendButton = h("button", { class: "primary", type: "button", id: "send", onClick: async () => { if (await persist()) { if (isLive) statusEl.textContent += " Esta página no muestra el resultado de un día en vivo."; else showOutcome(); } } },
     isLive ? "Enviar pedido" : "Enviar pedido y ver qué pasó");
   const csvButton = h("button", { class: "secondary", type: "button", id: "csv", onClick: () =>
     download(`pedido_${store.id}_${dayKey || "apertura"}.csv`, "text/csv;charset=utf-8", toCsv(store.id, date, lines, draft)) }, "Exportar CSV");

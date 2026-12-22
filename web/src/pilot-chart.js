@@ -49,9 +49,11 @@ function responsive(className, draw) {
 }
 
 /** Cost per store per day of each arm, 7-day mean, with the first live day marked. rows: {date, pilot, control}. */
-export function seriesChart(rows, startDate) {
-  const pilot = trailingMean(rows.map((r) => r.pilot));
-  const control = trailingMean(rows.map((r) => r.control));
+export function seriesChart(allRows, startDate) {
+  // The first six means cover fewer than seven days and hold no Sunday, so they are computed but not drawn.
+  const pilot = trailingMean(allRows.map((r) => r.pilot)).slice(6);
+  const control = trailingMean(allRows.map((r) => r.control)).slice(6);
+  const rows = allRows.slice(6);
   const all = [...pilot, ...control];
   const ticks = niceTicks(Math.min(...all), Math.max(...all));
   const yLo = ticks[0], yHi = ticks.at(-1);

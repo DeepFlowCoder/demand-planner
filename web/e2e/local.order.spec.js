@@ -191,7 +191,7 @@ test("Pedido del día opens on the latest live day without an outcome, and Pilot
   await expect(page.locator("#day")).toHaveValue(index.live_date);
   await page.locator("tbody tr[data-product]").first().waitFor();
   await page.locator("#send").click();
-  await expect(page.locator("#status")).toContainText("El resultado aparece cuando pasen los días que cubre");
+  await expect(page.locator("#status")).toContainText("no muestra el resultado de un día en vivo");
   await expect(page.locator("#outcome")).toBeHidden();
 
   await page.getByRole("button", { name: "Piloto" }).click();

@@ -35,7 +35,7 @@ export async function helpedCounts(index, backend, include) {
     if (!doc.edits?.length || !include(doc.store)) continue;
     const file = await loadStore(doc.store);
     const payload = doc.date === "apertura" ? file.opening : file.days[doc.date];
-    if (!payload) continue;
+    if (!payload?.D) continue; // a live day has no demand yet, so no order of it can be scored
     const result = outcome(buildLines(index, payload), draftFrom(doc));
     counts.orders += 1;
     counts.helped += result.helped;
