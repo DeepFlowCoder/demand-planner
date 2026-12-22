@@ -105,6 +105,66 @@ def costs() -> str:
     return "\n".join(lines) + "\n"
 
 
+WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+VERDICTS = {
+    "helps": "ayuda",
+    "hurts": "empeora",
+    "not separable from no change": "no se distingue de no hacer nada",
+}
+
+
+def whatifs() -> str:
+    board = load("whatif.json")
+    remaining = board["remaining_lost_margin_mxn"]
+    labels = {
+        "reallocate-shelf": "Repartir el mismo espacio de cada tienda por margen y demanda",
+        "extra-delivery-day": "Un día de entrega más por proveedor que no entrega a diario",
+        "capacity-x1.5": "Anaquel por 1.5 (referencia)",
+    }
+    names = {"perfect-demand": "Con demanda perfecta", TOOL: "Con el pronóstico de la herramienta (LightGBM)"}
+    lines = [
+        f"Con demanda perfecta el pedido sigue perdiendo {mxn(remaining)} de ventas, porque `suggest_order` no pide "
+        "más de lo que cabe en el anaquel ni más de lo que se vende antes de caducar, y los proveedores entregan en "
+        "días fijos. Se repitieron los mismos "
+        f"{board['replay_days']} días con tres cambios a esos límites, sin tocar los valores de la herramienta. "
+        "Cada ahorro se compara con su propia base tienda por tienda, con los mismos remuestreos.",
+        "",
+        "| Cambio | Ahorro en el total | Intervalo 95% | Tiendas que ahorran | Ventas perdidas que quita | "
+        "Parte de las ventas perdidas con demanda perfecta | Veredicto |",
+        "| --- | ---: | --- | ---: | ---: | ---: | --- |",
+    ]
+    for key, title in names.items():
+        lines.append(f"| **{title}** | | | | | | |")
+        for scenario, label in labels.items():
+            row = board["results"][key][scenario]
+            lines.append(
+                f"| {label} | {mxn(row['saving_mxn'])} | {interval(row['saving_ci95'])} | "
+                f"{row['stores_cheaper']} de {row['stores']} | {mxn(row['lost_saving_mxn'])} | "
+                f"{row['share_of_remaining_lost_margin']:.1%} | {VERDICTS[row['verdict']]} |"
+            )
+    added = ", ".join(f"{supplier} {WEEKDAYS[days[0]]}" for supplier, days in board["added_delivery_days"].items())
+    capacity = board["capacity_units"]
+    flat = [
+        f"{labels[scenario].lower()} con {title.lower()[4:] if title.startswith('Con ') else title.lower()}"
+        for key, title in names.items()
+        for scenario in labels
+        if board["results"][key][scenario]["verdict"] != "helps"
+    ]
+    lines += [
+        "",
+        "No ayudan: " + "; ".join(flat) + ". Su mejor estimación es un costo mayor, no un ahorro."
+        if flat
+        else "Los tres cambios ayudan.",
+        "",
+        f"El día que se agrega parte a la mitad el mayor hueco entre entregas de cada proveedor ({added}); se fijó "
+        "con el calendario, antes de ver cuál conviene. El espacio se reparte con las ventas observadas de los "
+        f"{board['allocation_history_days']} días previos por el margen unitario, en cajas completas, con al menos una caja por producto: {capacity['reallocate-shelf']:,} "
+        f"unidades en total contra {capacity['baseline']:,}. Los ahorros se miden en el total (ventas perdidas, merma e inventario) y, "
+        "aparte, en ventas perdidas. No se probó quitar el límite por caducidad. Ninguno de los tres cambios es parte del producto: los valores de la herramienta no cambian.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def decision(verdict: dict) -> str:
     if verdict["winner"] is not None:
         return f"gana {verdict['winner']}, con un intervalo pareado de 95% de la diferencia que excluye el cero frente a todos los demás"
@@ -201,6 +261,7 @@ def map_numbers() -> str:
 BLOCKS = {
     "datos": data,
     "costos": costs,
+    "anaquel": whatifs,
     "modelos": models,
     "tiendas_nuevas": new_stores,
     "verdad": truth,

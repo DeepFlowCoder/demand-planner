@@ -58,6 +58,11 @@ class Panel:
         return self.series["start"].to_numpy() <= i - MIN_HISTORY + 1
 
 
+def delivery_schedule(supplier_ids: pd.Series, delivery_days: dict[str, tuple[int, ...]]) -> np.ndarray:
+    """Per weekday and series: the protection horizon and whether an order placed that day arrives on schedule."""
+    return np.array([[horizons(dow, delivery_days[s], LEAD_TIME_DAYS) for s in supplier_ids] for dow in range(7)])
+
+
 def load_public(path: Path, last_cutoff: str | None = None) -> Panel:
     cuts = pd.DatetimeIndex(
         pd.read_csv(path / "cuts.csv", usecols=["cutoff"])["cutoff"].drop_duplicates()
@@ -89,12 +94,8 @@ def load_public(path: Path, last_cutoff: str | None = None) -> Panel:
             raise ValueError(f"missing observed sales for series {i}")
 
     suppliers = pd.read_csv(path / "suppliers.csv").set_index("supplier_id")["delivery_days"]
-    schedule = np.array(
-        [
-            [horizons(dow, tuple(map(int, suppliers[s].split())), LEAD_TIME_DAYS) for s in series["supplier_id"]]
-            for dow in range(7)
-        ]
-    )
+    days = {supplier: tuple(map(int, text.split())) for supplier, text in suppliers.items()}
+    schedule = delivery_schedule(series["supplier_id"], days)
     return Panel(dates, series, sales_array, flags.to_numpy(), schedule[..., 0], schedule[..., 1].astype(bool), cuts)
 
 

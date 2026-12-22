@@ -91,6 +91,29 @@ Repetición día por día de 176 días en una muestra de 1,000 series (producto 
 Las ventas perdidas pesan 86% del costo del gerente y la merma 11%.
 <!-- /case:costos -->
 
+### Qué queda aun con demanda perfecta
+
+Lo que cambiaría quitar un límite del pedido, calculado desde `results/whatif.json`:
+
+<!-- case:anaquel -->
+Con demanda perfecta el pedido sigue perdiendo $436,644 de ventas, porque `suggest_order` no pide más de lo que cabe en el anaquel ni más de lo que se vende antes de caducar, y los proveedores entregan en días fijos. Se repitieron los mismos 176 días con tres cambios a esos límites, sin tocar los valores de la herramienta. Cada ahorro se compara con su propia base tienda por tienda, con los mismos remuestreos.
+
+| Cambio | Ahorro en el total | Intervalo 95% | Tiendas que ahorran | Ventas perdidas que quita | Parte de las ventas perdidas con demanda perfecta | Veredicto |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| **Con demanda perfecta** | | | | | | |
+| Repartir el mismo espacio de cada tienda por margen y demanda | -$14,993 | -$58,745 a $31,917 | 33 de 94 | -$17,340 | -4.0% | no se distingue de no hacer nada |
+| Un día de entrega más por proveedor que no entrega a diario | $284,124 | $221,048 a $354,795 | 94 de 94 | $282,259 | 64.6% | ayuda |
+| Anaquel por 1.5 (referencia) | $337,004 | $258,639 a $424,516 | 89 de 94 | $339,854 | 77.8% | ayuda |
+| **Con el pronóstico de la herramienta (LightGBM)** | | | | | | |
+| Repartir el mismo espacio de cada tienda por margen y demanda | -$26,203 | -$66,142 a $17,275 | 30 de 94 | -$30,332 | -6.9% | no se distingue de no hacer nada |
+| Un día de entrega más por proveedor que no entrega a diario | $251,007 | $199,683 a $307,826 | 94 de 94 | $250,453 | 57.4% | ayuda |
+| Anaquel por 1.5 (referencia) | $320,103 | $243,755 a $404,772 | 78 de 94 | $333,883 | 76.5% | ayuda |
+
+No ayudan: repartir el mismo espacio de cada tienda por margen y demanda con demanda perfecta; repartir el mismo espacio de cada tienda por margen y demanda con el pronóstico de la herramienta (lightgbm). Su mejor estimación es un costo mayor, no un ahorro.
+
+El día que se agrega parte a la mitad el mayor hueco entre entregas de cada proveedor (ALM sábado, BOT domingo, REF sábado); se fijó con el calendario, antes de ver cuál conviene. El espacio se reparte con las ventas observadas de los 84 días previos por el margen unitario, en cajas completas, con al menos una caja por producto: 40,406 unidades en total contra 40,422. Los ahorros se miden en el total (ventas perdidas, merma e inventario) y, aparte, en ventas perdidas. No se probó quitar el límite por caducidad. Ninguno de los tres cambios es parte del producto: los valores de la herramienta no cambian.
+<!-- /case:anaquel -->
+
 ### Pronósticos, con intervalos
 
 <!-- case:modelos -->
