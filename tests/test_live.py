@@ -70,10 +70,11 @@ def test_score_of_a_hand_worked_day():
     assert out["units_demanded"] == 14
 
 
-def test_run_grades_each_day_on_its_own_demand(live_chain):
+def test_run_grades_each_day_on_its_own_demand(live_chain, monkeypatch):
     tables, chain = live_chain
-    days = live.run(copy.deepcopy(chain), tables["daily"], pd.Timestamp("2026-12-03"))
+    monkeypatch.setattr(live, "GRADED", ("seasonal-naive", "lightgbm"))
+    days = live.run(tables, copy.deepcopy(chain), pd.Timestamp("2026-12-03"))["days"]
     assert [d["date"] for d in days] == ["2026-12-01", "2026-12-02", "2026-12-03"]
     assert {d["series"] for d in days} == {8100}
     assert all(0.1 < d["wape_demand"] < 1.0 and 0.5 < d["coverage_80"] <= 1.0 for d in days)
-    assert live.run(copy.deepcopy(chain), tables["daily"], pd.Timestamp("2026-11-30")) == []
+    assert live.run(tables, copy.deepcopy(chain), pd.Timestamp("2026-11-30"))["days"] == []

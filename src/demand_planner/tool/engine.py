@@ -22,6 +22,15 @@ from demand_planner.orders import (
 
 BINDING = ("ninguno", "anaquel", "caducidad", "sin_faltante", "sin_entrega")
 LOW, MEDIAN, HIGH = (QUANTILES.index(q) for q in (0.10, 0.50, 0.90))
+# Short keys keep a store's 91 days small; the web reads them by these names.
+LINE_FIELDS = {
+    "h": "horizon", "ok": "orderable", "lo": "low", "md": "median", "hi": "high", "sd": "service_demand",
+    "oh": "on_hand", "it": "in_transit", "tg": "target", "ne": "need_units", "un": "uncapped",
+    "sh": "shelf_limit", "ex": "expiry_limit", "su": "units", "bd": "binding",
+}  # fmt: skip
+
+
+WHOLE_UNITS = {"uncapped", "shelf_limit"}  # whole cases, so they never carry a decimal
 
 
 def delivery_days(suppliers: pd.DataFrame) -> dict[str, tuple[int, ...]]:
@@ -132,3 +141,22 @@ def window_cost(
     waste_share = np.minimum(1.0, horizon / life)
     cost = lost * margin + leftover * unit_cost * waste_share
     return {"sold": sold, "lost": lost, "leftover": leftover, "cost": cost}
+
+
+def line_arrays(lines: pd.DataFrame) -> dict[str, list]:
+    out = {}
+    for key, column in LINE_FIELDS.items():
+        values = lines[column]
+        if column == "binding":
+            out[key] = [BINDING.index(b) for b in values]
+        elif column == "orderable":
+            out[key] = values.astype(int).tolist()
+        elif column == "expiry_limit":
+            out[key] = [None if not np.isfinite(v) else int(v) for v in values]
+        elif column in WHOLE_UNITS:
+            out[key] = values.astype(int).tolist()
+        elif values.dtype.kind == "f":
+            out[key] = np.round(values.to_numpy(float), 1).tolist()
+        else:
+            out[key] = values.astype(int).tolist()
+    return out
