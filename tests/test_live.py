@@ -76,5 +76,8 @@ def test_run_grades_each_day_on_its_own_demand(live_chain, monkeypatch):
     days = live.run(tables, copy.deepcopy(chain), pd.Timestamp("2026-12-03"))["days"]
     assert [d["date"] for d in days] == ["2026-12-01", "2026-12-02", "2026-12-03"]
     assert {d["series"] for d in days} == {8100}
+    # Demand never depends on stock, so the manager world's truth is each day's true demand for every series.
+    truth = copy.deepcopy(chain)
+    assert [d["units_demanded"] for d in days] == [int(advance_day(truth)[1]["true_demand"].sum()) for _ in range(3)]
     assert all(0.1 < d["wape_demand"] < 1.0 and 0.5 < d["coverage_80"] <= 1.0 for d in days)
     assert live.run(tables, copy.deepcopy(chain), pd.Timestamp("2026-11-30"))["days"] == []
