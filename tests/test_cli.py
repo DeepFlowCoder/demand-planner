@@ -40,7 +40,7 @@ def test_order_prints_the_suggestion_and_writes_the_reasons(tmp_path, capsys, no
 
 
 def test_days_before_a_products_first_sale_are_unknown_not_zero(tmp_path, monkeypatch):
-    """Review of 73c5a91: AutoETS fits the whole 84-day window, so invented zeros would shape the forecast."""
+    """AutoETS fits the whole window, so days before a product's first sale must reach it as NaN, not zero."""
     seen = {}
     real = ordering.store_forecast
 

@@ -144,7 +144,7 @@ def test_stockout_days_take_the_median_of_that_weekdays_other_days():
     assert (clean[0, :-1] == sold[0, :-1]).all()
 
 
-def test_stockout_aware_contender_lifts_the_median_where_stockouts_censored_sales(chain, tmp_path):
+def test_stockout_aware_contender_differs_from_the_plain_one_only_on_series_with_a_stockout(chain, tmp_path):
     """The two contenders share every number except the days a stockout censored."""
     public = chain / "generated"
     options = {"weeks": 2, "cohort_only": True, "size": 64}
@@ -249,7 +249,7 @@ def test_bigquery_rejection_status_keeps_the_services_reason():
 
 
 def test_a_carried_bigquery_row_must_come_from_the_same_window_and_only_bigquery_rows_carry(tmp_path):
-    """Review of 73c5a91: --carry kept any unscored contender and never compared the earlier run's window."""
+    """A carried row keeps only BigQuery totals, and only from a run over the same cutoffs and cohort."""
     window = {"first_cutoff": "2026-06-01", "last_cutoff": "2026-11-23", "cohort_series": 1000, "cohort_stores": 94}
     earlier = {
         **window,
