@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -180,12 +181,25 @@ class Engine:
         return np.where(eligible.reshape(units.shape), units, np.nan)
 
 
+def window_digest(sold: np.ndarray, stockouts: np.ndarray) -> str:
+    """What a forecast made now would read: the observed sales and stockout windows."""
+    return hashlib.sha256(sold.tobytes() + stockouts.tobytes()).hexdigest()[:16]
+
+
 def prior_grades(path: Path, store_ids: list[str], seed: int) -> dict[str, dict]:
+    """The kept grades `run` may reuse: {"days": {date: {forecaster: losses}}, "digests": {date: digest}}.
+
+    A grade is reused only when the observed windows its forecast read are the same now (see `run`), so a change to
+    the engine, the arms, an orders file or the simulator that alters what stores sold discards it.
+    """
+    empty = {"days": {}, "digests": {}}
     if not path.exists():
-        return {}
-    grades = json.loads(path.read_text()).get("grades", {})
-    same = (grades.get("version"), grades.get("stores")) == (GRADE_VERSION, store_ids)
-    return grades.get("days", {}) if same and json.loads(path.read_text()).get("seed") == seed else {}
+        return empty
+    record = json.loads(path.read_text())
+    grades = record.get("grades", {})
+    if record.get("seed") != seed or (grades.get("version"), grades.get("stores")) != (GRADE_VERSION, store_ids):
+        return empty
+    return {"days": grades.get("days", {}), "digests": grades.get("digests", {})}
 
 
 def round2(values) -> list[float]:
@@ -207,10 +221,11 @@ def run(
 ) -> dict:
     """Advance both worlds to `through`; each day grade the day-before forecasts and compare the arms.
 
-    `cached` holds grades of earlier nights by date; only AutoETS's are reused. `page_orders`, when given, is
+    `cached` holds grades of earlier nights by date with the digest of the windows each read; only AutoETS's are
+    reused, and only when today's digest for that date is the same. `page_orders`, when given, is
     filled with the order lines the champion suggests for tonight.
     """
-    cached = cached or {}
+    cached = cached or {"days": {}, "digests": {}}
     stores, catalog = chain.stores, chain.catalog
     ids = stores["store_id"].tolist()
     n_s, n_p = len(ids), len(catalog)
@@ -239,10 +254,15 @@ def run(
     def make(name: str, cutoff: pd.Timestamp) -> np.ndarray:
         return forecast(name, sold_window, out_window, eligible, cutoff, observed)
 
+    def kept(tomorrow: str) -> bool:
+        return cached["digests"].get(tomorrow) == window_digest(sold_window, out_window) and tomorrow in cached["days"]
+
     nightly = {name: None for name in names}
+    digests: dict[str, str] = {}
+    digest = window_digest(sold_window, out_window)
     if chain.last < through:
         for name in names:
-            if name != CACHED or str((manager.last + pd.Timedelta(days=1)).date()) not in cached:
+            if name != CACHED or not kept(str((manager.last + pd.Timedelta(days=1)).date())):
                 nightly[name] = make(name, manager.last)
     while manager.last < through:
         day_m, truth = advance_day(manager, orders)
@@ -252,6 +272,7 @@ def run(
         pick = lambda m, e: np.where(pilot_series, e, m)  # noqa: E731
         sold = pick(day_m["units_sold"].to_numpy(float), day_e["units_sold"].to_numpy(float))
         pending, nightly = nightly, {}
+        digests[date] = digest
         cost_m = costs_by_store(day_m, demand, catalog, n_s)
         cost_e = costs_by_store(day_e, demand, catalog, n_s)
         cost_o = np.where(is_pilot[None, :], cost_e, cost_m)
@@ -261,9 +282,7 @@ def run(
         losses = {}
         for name in names:
             if pending[name] is None:
-                losses[name] = np.array(cached[date][name]) if date in cached else None
-                if losses[name] is None:
-                    raise ValueError(f"no forecast of {name} to grade on {date}")
+                losses[name] = np.array(cached["days"][date][name])
                 continue
             loss = pinball_pesos(pending[name], demand[eligible], margin[eligible])
             losses[name] = np.round(np.bincount(store_of[eligible], weights=loss, minlength=n_s), 2)
@@ -286,14 +305,22 @@ def run(
         sold_window = slide(sold_window, sold)
         out_window = slide(out_window, pick(day_m["stockout"].to_numpy(), day_e["stockout"].to_numpy()))
         eligible = eligible_series(sold_window)
+        digest = window_digest(sold_window, out_window)
         last_day = manager.last >= through
         for name in names:
             tomorrow = str((manager.last + pd.Timedelta(days=1)).date())
-            skip = (name != champion) if last_day else (name == CACHED and tomorrow in cached)
+            skip = (name != champion) if last_day else (name == CACHED and kept(tomorrow))
             nightly[name] = None if skip else make(name, manager.last)
 
-    result = {"days": days, "grades": grades, "champion": champion, "switches": switches, "comparison": comparison}
-    if days:
+    result = {
+        "days": days,
+        "grades": grades,
+        "digests": digests,
+        "champion": champion,
+        "switches": switches,
+        "comparison": comparison,
+    }
+    if days and is_pilot.any() and not is_pilot.all():
         n = len(days)
         mean = {k: v / n for k, v in post.items()}
         pre = before.mean(axis=0)
@@ -346,7 +373,7 @@ def main(argv: list[str] | None = None) -> None:
     stores = load_stores()
     tables, chain = simulate_chain(stores, catalog, cfg)
     orders = pd.read_csv(args.orders) if args.orders else None
-    cached = {} if args.fresh else prior_grades(args.output, stores["store_id"].tolist(), cfg.seed)
+    cached = None if args.fresh else prior_grades(args.output, stores["store_id"].tolist(), cfg.seed)
     page: dict = {}
     result = run(tables, chain, pd.Timestamp(args.through), orders, cached, page)
     days = result["days"]
@@ -357,7 +384,12 @@ def main(argv: list[str] | None = None) -> None:
         "pilot_seed": pilot.PILOT_SEED,
         **result,
     }
-    record["grades"] = {"version": GRADE_VERSION, "stores": stores["store_id"].tolist(), "days": record["grades"]}
+    record["grades"] = {
+        "version": GRADE_VERSION,
+        "stores": stores["store_id"].tolist(),
+        "digests": record.pop("digests"),
+        "days": record["grades"],
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=1) + "\n")
     if page:

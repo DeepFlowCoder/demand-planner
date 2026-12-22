@@ -96,7 +96,12 @@ def test_policy_orders_arrive_the_next_morning(live_chain):
 
 @pytest.fixture(scope="module")
 def two_nights(live_chain, monkeypatch_module):
-    """Two live days run fresh and then again with the earlier grades kept; seasonal-naive stands in for AutoETS."""
+    """Three live days run fresh and then again with the earlier grades kept; seasonal-naive stands in for AutoETS.
+
+    Also run with every store in one arm: the observed world must then be that arm's world, and a kept grade whose
+    inputs changed with the arms must be recomputed. The first live day's orders arrive on the second, so the
+    worlds first part in sales on the second day and a forecast first reads that on the third.
+    """
     import copy
 
     tables, chain = live_chain
@@ -105,10 +110,18 @@ def two_nights(live_chain, monkeypatch_module):
         live, "GRADED", ("seasonal-naive", "stockout-aware-naive", "manager-last-week", "lightgbm")
     )
     monkeypatch_module.setattr(live, "CACHED", "seasonal-naive")
-    through = pd.Timestamp("2026-12-02")
+    through = pd.Timestamp("2026-12-03")
     fresh = live.run(tables, copy.deepcopy(chain), through)
-    again = live.run(tables, copy.deepcopy(chain), through, cached=fresh["grades"])
-    return fresh, again
+    kept = {"days": fresh["grades"], "digests": fresh["digests"]}
+    again = live.run(tables, copy.deepcopy(chain), through, cached=kept)
+    everyone = {}
+    for arm in (pilot.PILOT, pilot.CONTROL):
+        monkeypatch_module.setattr(
+            pilot, "assign_arms", lambda stores, volume, arm=arm: pd.Series(arm, index=stores["store_id"])
+        )
+        everyone[arm] = live.run(tables, copy.deepcopy(chain), through, cached=kept if arm == pilot.PILOT else None)
+    monkeypatch_module.undo()
+    return fresh, again, everyone
 
 
 @pytest.fixture(scope="module")
@@ -118,13 +131,13 @@ def monkeypatch_module():
 
 
 def test_the_same_night_twice_is_identical_with_or_without_kept_grades(two_nights):
-    fresh, again = two_nights
+    fresh, again, _ = two_nights
     assert fresh == again
 
 
 def test_the_two_worlds_part_only_after_the_first_order_arrives(two_nights):
-    fresh, _ = two_nights
-    first, second = fresh["days"]
+    fresh, _, _ = two_nights
+    first, second, _ = fresh["days"]
     # An order placed on the first live day arrives on the second, so the worlds still agree on the first.
     assert first["twin"]["manager"] == first["twin"]["engine"]
     assert second["twin"]["manager"] != second["twin"]["engine"]
@@ -132,11 +145,29 @@ def test_the_two_worlds_part_only_after_the_first_order_arrives(two_nights):
 
 
 def test_every_keyless_forecaster_is_graded_on_every_store(two_nights, live_chain):
-    fresh, _ = two_nights
+    fresh, _, _ = two_nights
     _, chain = live_chain
     for day in fresh["grades"].values():
         assert sorted(day) == ["lightgbm", "manager-last-week", "seasonal-naive", "stockout-aware-naive"]
         assert all(len(losses) == len(chain.stores) for losses in day.values())
+
+
+def test_a_store_in_the_pilot_arm_lives_in_the_engine_world_and_one_in_control_in_the_manager_world(two_nights):
+    # Intent: pilot stores order what the engine suggests, control stores keep the manager rule.
+    _, _, everyone = two_nights
+    for day in everyone[pilot.PILOT]["days"]:
+        assert day["arms"]["pilot"] == day["twin"]["engine"]
+    for day in everyone[pilot.CONTROL]["days"]:
+        assert day["arms"]["control"] == day["twin"]["manager"]
+
+
+def test_a_kept_grade_is_reused_only_while_the_sales_its_forecast_read_are_unchanged(two_nights):
+    # Intent: a night run twice gives the same result, so a kept grade must not outlive a change in what stores sold.
+    fresh, _, everyone = two_nights
+    stale = everyone[pilot.PILOT]["grades"]
+    first, _, third = sorted(fresh["grades"])
+    assert stale[first] == fresh["grades"][first]
+    assert stale[third]["seasonal-naive"] != fresh["grades"][third]["seasonal-naive"]
 
 
 def test_no_champion_switch_before_a_week_of_grades():
