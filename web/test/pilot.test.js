@@ -11,16 +11,16 @@ test("a trailing mean averages the days seen so far, then the last seven", () =>
 });
 
 const record = {
-  pilot: { arms: { pilot: ["a", "b"], control: ["c", "d"] }, before: [{ date: "2026-11-30", pilot: 100, control: 90 }] },
+  pilot: { arms: { pilot: ["a", "b"], control: ["c", "d", "e", "f"] }, before: [{ date: "2026-11-30", pilot: 100, control: 90 }] },
   days: [
-    { date: "2026-12-01", arms: { pilot: { total_mxn: 180, lost_mxn: 100 }, control: { total_mxn: 200, lost_mxn: 120 } } },
-    { date: "2026-12-02", arms: { pilot: { total_mxn: 220, lost_mxn: 140 }, control: { total_mxn: 200, lost_mxn: 120 } } },
+    { date: "2026-12-01", arms: { pilot: { total_mxn: 180, lost_mxn: 100 }, control: { total_mxn: 400, lost_mxn: 240 } } },
+    { date: "2026-12-02", arms: { pilot: { total_mxn: 220, lost_mxn: 140 }, control: { total_mxn: 400, lost_mxn: 240 } } },
   ],
 };
 
 test("pesos per store and day divide an arm's total by its stores and the live days", () => {
   assert.equal(perStoreDay(record.days, "pilot", "total_mxn", 2), 100);
-  assert.equal(perStoreDay(record.days, "control", "lost_mxn", 2), 60);
+  assert.equal(perStoreDay(record.days, "control", "lost_mxn", 4), 60);
 });
 
 test("the chart's rows are the days before the pilot followed by each live day's per-store cost", () => {
