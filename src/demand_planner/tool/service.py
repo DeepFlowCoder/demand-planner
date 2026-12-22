@@ -1,6 +1,6 @@
 """The service level that leaves each product the most profit: python -m demand_planner.tool.service.
 
-Every candidate level is replayed day by day on every store with the order policy the tool uses (seasonal-naive
+Every candidate level is replayed day by day on every store with the order policy the tool uses (LightGBM
 forecast, whole cases, shelf and expiry caps, FEFO stock). Profit is sales margin minus waste at cost and holding,
 so the best level is the one with the lowest lost margin + waste + holding, the cost the benchmark scores. Products
 share nothing in the replay, so one run per level covers all of them. Levels are chosen on the 13 weeks before the
@@ -16,10 +16,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from demand_planner.bench.models import finalize, last_week
-from demand_planner.bench.panel import MIN_HISTORY, WINDOW
+from demand_planner.bench.models import GLOBAL_WINDOW
+from demand_planner.bench.panel import MIN_HISTORY
 from demand_planner.bench.replay import COSTS, Replay
 from demand_planner.data.simulate import REMAINING_LIFE_BUCKETS
+from demand_planner.forecaster import LIGHTGBM, ChainForecaster
 from demand_planner.geostat.frames import Chain, load_chain
 from demand_planner.orders import CANDIDATE_LEVELS, SERVICE_LEVEL, category_levels
 
@@ -49,13 +50,12 @@ def costs_by_level(chain: Chain, suppliers: pd.DataFrame) -> dict[str, np.ndarra
     opening = np.zeros((len(series), REMAINING_LIFE_BUCKETS), dtype=np.int32)
     replays = [Replay(series, opening, np.full(len(series), level, dtype=float)) for level in CANDIDATE_LEVELS]
     out = {name: np.zeros((len(CANDIDATE_LEVELS), n_products)) for name in ("fit", "holdout")}
+    forecaster = ChainForecaster()
     for name, days in spans.items():
         for i in days:
-            window = chain.sold[max(0, i + 1 - WINDOW) : i + 1][:, stores, :]
+            window = chain.sold[max(0, i + 1 - GLOBAL_WINDOW) : i + 1][:, stores, :]
             values = window.transpose(1, 2, 0).reshape(-1, window.shape[0])
-            preds = finalize(last_week(values, calibrated=True), len(values), f"day {i}").reshape(
-                len(stores), n_products, 7, -1
-            )
+            preds = forecaster(values, chain.dates[i]).reshape(len(stores), n_products, 7, -1)
             horizon, orderable = schedule(chain.products, suppliers, chain.dates[i].day_of_week)
             preds = preds.reshape(len(series), 7, -1)
             h, ok = np.tile(horizon, len(stores)), np.tile(orderable, len(stores))
@@ -96,7 +96,7 @@ def record(chain: Chain, suppliers: pd.DataFrame) -> dict:
     return {
         "schema_version": 1,
         "fictitious": True,
-        "forecaster": "seasonal-naive",
+        "forecaster": LIGHTGBM,
         "candidates": list(CANDIDATE_LEVELS),
         "stores_in_fit": len(result["stores"]),
         "fit_days": [chain.dates[spans["fit"][0]].date().isoformat(), chain.dates[spans["fit"][-1]].date().isoformat()],

@@ -4,12 +4,13 @@ import json
 import os
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from demand_planner.bench.evaluate import evaluate, select_winner
+from demand_planner.bench.evaluate import carried_rows, cluster_interval, evaluate, paired_differences, select_winner
 from demand_planner.bench.forecast import BIGQUERY, forecast
-from demand_planner.bench.models import Forecaster
+from demand_planner.bench.models import Forecaster, uncensor
 from demand_planner.bench.panel import KEY, WINDOW, load_public
 from demand_planner.bench.sandbox import Unavailable, assert_no_billing, bigquery, observed_sales, rejected
 from fixtures.bench_chain import bench_chain
@@ -87,13 +88,79 @@ def test_stopped_forecast_resumes_without_redoing_finished_models(chain, tmp_pat
             pd.testing.assert_frame_equal(pd.read_parquet(stopped / model / name), expected)
 
 
-def test_overlapping_cost_intervals_do_not_choose_winner():
-    """The lower point estimate does not settle an overlap in peso costs."""
-    costs = {
-        "seasonal-naive": {"total_mxn": 27_550.0, "total_ci95": [26_150.0, 29_050.0]},
-        "autoets": {"total_mxn": 28_200.0, "total_ci95": [27_350.0, 29_550.0]},
-    }
-    assert select_winner(costs, complete=True)["winner"] is None
+def store_costs(base: np.ndarray, savings: np.ndarray) -> pd.DataFrame:
+    """Two contenders on one chain of stores: a store's cost differs a lot between stores, little between contenders."""
+    return pd.DataFrame({"steady": base, "rival": base + savings})
+
+
+# Stores of very different size, as in the chain: the shared store effect is what the marginal intervals cannot cancel.
+BASE = np.array([4_800, 9_100, 15_400, 22_000, 31_500, 6_300, 12_700, 27_900, 38_800, 18_200] * 9, dtype=float)
+DRAWS = np.random.default_rng(20261204).integers(len(BASE), size=(2000, len(BASE)))
+
+
+def test_paired_interval_names_a_winner_while_marginal_intervals_overlap():
+    """The decision rule of docs/decisions/006: the paired interval of the difference decides, not the marginals."""
+    costs = store_costs(BASE, np.tile([210.0, 260.0, 180.0, 240.0, 300.0], 18))
+    totals = {name: cluster_interval(costs[name].to_numpy(), DRAWS) for name in costs}
+    assert totals["steady"][1] > totals["rival"][0], "the marginal intervals overlap"
+    pairs = paired_differences(costs, DRAWS)
+    assert [(p["cheaper"], p["other"], p["stores_cheaper"], p["separated"]) for p in pairs] == [
+        ("steady", "rival", 90, True)
+    ]
+    assert pairs[0]["saving_mxn"] == pytest.approx(-(-costs["rival"] + costs["steady"]).sum())
+    assert pairs[0]["saving_ci95"][0] > 0
+    assert select_winner(pairs, complete=True)["winner"] == "steady"
+
+
+def test_paired_interval_that_spans_zero_names_no_winner():
+    """A lower total is not a win when the stores disagree about which contender is cheaper."""
+    costs = store_costs(BASE, np.tile([-400.0, 350.0, -300.0, 420.0, -250.0, 90.0], 15))
+    pairs = paired_differences(costs, DRAWS)
+    assert pairs[0]["cheaper"] == "rival" and pairs[0]["saving_mxn"] > 0
+    assert pairs[0]["saving_ci95"][0] < 0 < pairs[0]["saving_ci95"][1]
+    decision = select_winner(pairs, complete=True)
+    assert decision["winner"] is None and "spans zero" in decision["reason"]
+
+
+def test_a_partial_comparison_names_no_winner_whatever_the_intervals_say():
+    costs = store_costs(BASE, np.tile([210.0, 260.0], 45))
+    assert select_winner(paired_differences(costs, DRAWS), complete=False)["winner"] is None
+
+
+def test_stockout_days_take_the_median_of_that_weekdays_other_days():
+    """Sundays stock out 21.8% of the time against 4.5 to 6.4% on weekdays, so a Sunday's sales understate demand."""
+    start = pd.Timestamp("2026-10-05")  # a Monday; the window ends on Sunday 2026-11-01
+    days = pd.date_range(start, periods=28)
+    sold = np.array([[3.0] * 28, [5.0] * 28])
+    sold[0, days.day_of_week == 6] = [9, 11, 10, 2]
+    sold[1, days.day_of_week == 6] = [8, 8, 8, 2]
+    out = np.zeros_like(sold, dtype=bool)
+    out[0, -1] = out[1, -1] = True
+    out[1, 6] = out[1, 13] = out[1, 20] = True
+    clean = uncensor(sold, out)
+    assert clean[0, -1] == 10.0  # the median of 9, 11 and 10
+    assert clean[1, -1] == 2.0  # every Sunday stocked out: the observed sale stays
+    assert (clean[:, days.day_of_week != 6] == sold[:, days.day_of_week != 6]).all()
+    assert (clean[0, :-1] == sold[0, :-1]).all()
+
+
+def test_stockout_aware_contender_differs_from_the_plain_one_only_on_series_with_a_stockout(chain, tmp_path):
+    """The two contenders share every number except the days a stockout censored."""
+    public = chain / "generated"
+    options = {"weeks": 2, "cohort_only": True, "size": 64}
+    forecast(public, tmp_path / "out", ("seasonal-naive", "stockout-aware-naive"), {}, **options)
+    cutoff = sorted(pd.read_csv(public / "cuts.csv")["cutoff"].unique())[-1]
+    plain, aware = (
+        pd.read_parquet(tmp_path / "out" / name / f"{cutoff}.parquet")
+        for name in ("seasonal-naive", "stockout-aware-naive")
+    )
+    panel = load_public(public, cutoff)
+    flagged = panel.stockout[-28:].any(axis=0)
+    stocked_out = pd.MultiIndex.from_frame(panel.series[KEY][flagged])
+    rows = pd.MultiIndex.from_frame(plain[KEY])
+    assert not rows.isin(stocked_out).all() and rows.isin(stocked_out).any()
+    assert (aware["q50"][~rows.isin(stocked_out)] == plain["q50"][~rows.isin(stocked_out)]).all()
+    assert (aware["q50"] != plain["q50"]).any()
 
 
 def test_bigquery_upload_is_the_cohorts_observed_sales_in_origin_windows(chain):
@@ -179,3 +246,21 @@ def test_bigquery_rejection_status_keeps_the_services_reason():
     error = BigQueryBadRequest(f"GET {url}: {text}", errors)
     status = rejected(error, "demand-sandbox-123456")
     assert status == f"Not scored: BigQuery rejected the run (billingTierLimitExceeded): {text}"
+
+
+def test_a_carried_bigquery_row_must_come_from_the_same_window_and_only_bigquery_rows_carry(tmp_path):
+    """A carried row keeps only BigQuery totals, and only from a run over the same cutoffs and cohort."""
+    window = {"first_cutoff": "2026-06-01", "last_cutoff": "2026-11-23", "cohort_series": 1000, "cohort_stores": 94}
+    earlier = {
+        **window,
+        "contenders": {"bigquery-arima-plus": "x", "timesfm-2.5": "y"},
+        "costs": {"bigquery-arima-plus": {"total_mxn": 599931.83}, "timesfm-2.5": {"total_mxn": 587842.0}},
+    }
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps(earlier))
+    unscored = {"bigquery-arima-plus": "Not run.", "timesfm-2.5": "Not run."}
+    statuses, rows = carried_rows(unscored, path, {}, window)
+    assert list(rows) == ["bigquery-arima-plus"] and rows["bigquery-arima-plus"]["rerun"] is False
+    assert statuses["timesfm-2.5"] == "Not run."
+    with pytest.raises(ValueError, match="cohort_series"):
+        carried_rows(unscored, path, {}, {**window, "cohort_series": 64})

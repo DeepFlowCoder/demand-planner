@@ -15,9 +15,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from demand_planner.bench.models import finalize, last_week
-from demand_planner.bench.panel import MIN_HISTORY, WINDOW
+from demand_planner.bench.models import GLOBAL_WINDOW
+from demand_planner.bench.panel import MIN_HISTORY
 from demand_planner.data.catalog import REFERENCE_RATE
+from demand_planner.forecaster import LIGHTGBM, ChainForecaster
 from demand_planner.geostat.frames import Chain, _cube, load_chain
 from demand_planner.orders import DISPLAY_MIN, category_levels
 
@@ -25,7 +26,7 @@ from .engine import BINDING, load_levels, schedule, suggest_lines
 
 WEEKS = 13
 LAST_OFFSET = 7  # the last replay day is a week before the data ends, so what happened is known for every line
-FORECASTER = "seasonal-naive"
+FORECASTER = LIGHTGBM
 # Short keys keep a store's 91 days small; the web reads them by these names.
 LINE_FIELDS = {
     "h": "horizon", "ok": "orderable", "lo": "low", "md": "median", "hi": "high", "sd": "service_demand",
@@ -82,15 +83,14 @@ def build_days(
     """{store_id: {date: payload}} for every replay day on which the store had enough history to forecast."""
     n_products = len(chain.products)
     out: dict[str, dict] = {sid: {} for sid in chain.stores["store_id"]}
+    forecaster = ChainForecaster()
     for i in replay_days(chain):
         stores = np.flatnonzero(chain.open_idx <= i - MIN_HISTORY + 1)
         if not len(stores):
             continue
-        window = chain.sold[max(0, i + 1 - WINDOW) : i + 1][:, stores, :]
+        window = chain.sold[max(0, i + 1 - GLOBAL_WINDOW) : i + 1][:, stores, :]
         values = window.transpose(1, 2, 0).reshape(-1, window.shape[0])
-        preds = finalize(last_week(values, calibrated=True), len(values), f"day {i}").reshape(
-            len(stores), n_products, 7, -1
-        )
+        preds = forecaster(values, chain.dates[i]).reshape(len(stores), n_products, 7, -1)
         horizon, orderable = schedule(chain.products, suppliers, chain.dates[i].day_of_week)
         for k, s in enumerate(stores):
             lines = suggest_lines(

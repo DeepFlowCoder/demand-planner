@@ -84,24 +84,26 @@ Repetición día por día de 176 días en una muestra de 1,000 series (producto 
 | Regla de pedido | Ventas perdidas | Merma | Costo de inventario | Total | Intervalo 95% del total |
 | --- | ---: | ---: | ---: | ---: | --- |
 | El gerente pide lo de la semana pasada | $783,286 | $102,225 | $24,277 | $909,788 | $768,551 a $1,068,334 |
-| Pronóstico de la herramienta (cuantiles) | $504,756 | $196,198 | $37,129 | $738,083 | $607,045 a $885,227 |
+| Pronóstico de la herramienta (LightGBM, cuantiles) | $494,614 | $87,303 | $38,897 | $620,815 | $501,070 a $755,848 |
 | Referencia: demanda verdadera conocida | $436,644 | $25,320 | $23,761 | $485,725 | $376,241 a $611,593 |
 
-**Ahorro:** $171,705 en la muestra y en estos 176 días, 19% del costo del gerente. Conocer la demanda verdadera ahorraría cerca de $424,063, el techo de lo que puede mejorar un pronóstico. Los intervalos de 95% de los dos totales se traslapan: la diferencia es la mejor estimación, no una certeza.
+**Ahorro:** $288,973 en la muestra y en estos 176 días, 32% del costo del gerente. Conocer la demanda verdadera ahorraría cerca de $424,063, el techo de lo que puede mejorar un pronóstico. Comparando las dos reglas tienda por tienda con los mismos remuestreos, el intervalo de 95% del ahorro es $258,626 a $322,144 y excluye el cero: la herramienta cuesta menos en 94 de 94 tiendas.
 Las ventas perdidas pesan 86% del costo del gerente y la merma 11%.
 <!-- /case:costos -->
 
 ### Pronósticos, con intervalos
 
 <!-- case:modelos -->
-Entre los 6 pronósticos calificados, el total va de $587,842 (timesfm-2.5) a $738,083 (seasonal-naive). Decisión del banco de pruebas: sin ganador, porque los intervalos de 95% del costo de los pronósticos se traslapan.
+Entre los 7 pronósticos calificados, el total va de $587,842 (timesfm-2.5) a $738,083 (seasonal-naive). Decisión del banco de pruebas: gana timesfm-2.5, con un intervalo pareado de 95% de la diferencia que excluye el cero frente a todos los demás.
 
-El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdaderas; en 26 cortes semanales contiene 80%.
+El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdaderas; en 26 cortes semanales contiene 83%.
 <!-- /case:modelos -->
 
-La herramienta usa el pronóstico más simple porque ningún otro gana con claridad; ver
-[la decisión](docs/decisions/002-pesos-no-error.md). El detalle de cada modelo está en
-[`docs/reference.md`](docs/reference.md).
+El banco de pruebas decide con diferencias pareadas, tienda por tienda; ver
+[la decisión](docs/decisions/006-comparaciones-pareadas.md). La herramienta usa LightGBM en la cadena (corrida
+nocturna, página del gerente y niveles de servicio) y AutoETS con los CSV de una sola tienda, porque son los más
+baratos que ganan con claridad al mismo día de la semana pasada, corren sin llaves en un CPU y caben en la corrida
+nocturna y en la página. El detalle de cada modelo está en [`docs/reference.md`](docs/reference.md).
 
 ### Contra la verdad
 
@@ -191,8 +193,8 @@ un pronóstico de ventas.
 - El censo y los competidores son de una sola edición (Censo 2020, DENUE) y no cambian en el tiempo de la simulación.
 - Solo las variables de la zona con correlación alta en la tabla «Contra la verdad» se recuperan; para las demás los
   modelos no distinguen el efecto del ruido, y en las tiendas nuevas se debe leer el intervalo antes de afirmar una mejora.
-- El pronóstico de la herramienta es el más simple; cuando falta historia o hay promociones no hay nada más que lo
-  corrija.
+- El pronóstico de la herramienta (LightGBM en la cadena, AutoETS con un CSV de una tienda) solo conoce las ventas y
+  el calendario; cuando falta historia o hay promociones no hay nada más que lo corrija.
 - El pedido se envía a un proveedor fuera de la herramienta.
 
 ## Siguientes pasos

@@ -24,6 +24,7 @@ def main() -> None:
     predict.add_argument("--size", type=int, default=SAMPLE)
     predict.add_argument("--cohort-only", action="store_true")
     predict.add_argument("--through", help="last allowed cutoff, as YYYY-MM-DD")
+    predict.add_argument("--jobs", type=int, default=1, help="processes for AutoETS; forecasts do not depend on it")
     predict.add_argument("--resume", action="store_true", help="continue a stopped run with the same options")
     cloud = commands.add_parser("bigquery", help="add BigQuery forecasts from a Google Cloud project without billing")
     cloud.add_argument("--public", type=Path, default=Path("data/generated"))
@@ -37,6 +38,7 @@ def main() -> None:
     score.add_argument("--truth", type=Path, default=Path("data/truth"))
     score.add_argument("--forecasts", required=True, type=Path)
     score.add_argument("--output", type=Path, default=Path("results"))
+    score.add_argument("--carry", type=Path, help="earlier leaderboard whose sandbox rows are kept, marked not rerun")
     score.add_argument("--mlflow-db", type=Path)
     markdown = commands.add_parser("render", help="generate the README table from the current leaderboard")
     markdown.add_argument("--leaderboard", type=Path, default=Path("results/leaderboard.json"))
@@ -56,6 +58,7 @@ def main() -> None:
             size=args.size,
             last_cutoff=args.through,
             resume=args.resume,
+            jobs=args.jobs,
         )
     elif args.command == "bigquery" and args.check:
         try:
@@ -68,7 +71,7 @@ def main() -> None:
             parser.error("bigquery needs --forecasts unless --check")
         bigquery(args.public, args.forecasts, args.project, args.location, tuple(dict.fromkeys(args.models)))
     elif args.command == "evaluate":
-        record = evaluate(args.public, args.truth, args.forecasts, args.output)
+        record = evaluate(args.public, args.truth, args.forecasts, args.output, args.carry)
         print(f"Scored {len(record['by_cut'])} model-cut results. {record['decision']['reason']}")
         if args.mlflow_db is not None:
             track(args.output / "leaderboard.json", args.mlflow_db)

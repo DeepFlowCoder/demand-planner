@@ -12,14 +12,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from demand_planner.bench.models import finalize, last_week
+from demand_planner.bench.models import GLOBAL_WINDOW
 from demand_planner.bench.panel import QUANTILES
 from demand_planner.data.catalog import build_catalog
 from demand_planner.data.generate import ROOT, load_stores
 from demand_planner.data.simulate import Chain, Config, advance_day, simulate_chain
+from demand_planner.forecaster import LIGHTGBM, ChainForecaster
 
 OUTPUT = ROOT / "results" / "live.json"
-WINDOW = 28  # last_week reads the last 21 days and their lags
+WINDOW = GLOBAL_WINDOW  # the forecaster trains on a year of history
+RECENT = 21  # a series is forecast only if it sold on each of its last RECENT days
 LOW, MEDIAN, HIGH = (QUANTILES.index(q) for q in (0.10, 0.50, 0.90))
 
 
@@ -57,11 +59,12 @@ def history_window(chain: Chain, daily: pd.DataFrame) -> np.ndarray:
 def run(chain: Chain, daily: pd.DataFrame, through: pd.Timestamp, orders: pd.DataFrame | None = None) -> list[dict]:
     """Advance the chain to `through`; each day is forecast from the days before it, then scored."""
     window = history_window(chain, daily)
+    forecaster = ChainForecaster()
     scores = []
     while chain.last < through:
         values = window.T
-        eligible = np.isfinite(values).all(axis=1)
-        preds = finalize(last_week(values[eligible], calibrated=True), int(eligible.sum()), "live forecast")[:, 0]
+        eligible = np.isfinite(values[:, -RECENT:]).all(axis=1)
+        preds = forecaster(values[eligible], chain.last)[:, 0]
         day, truth = advance_day(chain, orders)
         sold = day["units_sold"].to_numpy(float)
         scores.append(
@@ -85,7 +88,7 @@ def main(argv: list[str] | None = None) -> None:
     tables, chain = simulate_chain(load_stores(), catalog, cfg)
     orders = pd.read_csv(args.orders) if args.orders else None
     days = run(chain, tables["daily"], pd.Timestamp(args.through), orders)
-    record = {"seed": cfg.seed, "history_end": cfg.end, "forecaster": "seasonal-naive", "days": days}
+    record = {"seed": cfg.seed, "history_end": cfg.end, "forecaster": LIGHTGBM, "days": days}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=2) + "\n")
     print(f"{len(days)} live days after {cfg.end}" + (f"; last {days[-1]}" if days else ""))

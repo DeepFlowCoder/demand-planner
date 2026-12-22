@@ -32,12 +32,16 @@ class Panel:
     dates: pd.DatetimeIndex
     series: pd.DataFrame
     sold: np.ndarray
+    stockout: np.ndarray
     horizons: np.ndarray
     orderable: np.ndarray
     cuts: pd.DatetimeIndex
 
     def observed(self, i: int, ids: np.ndarray, window: int = WINDOW) -> np.ndarray:
         return self.sold[max(0, i + 1 - window) : i + 1, ids].T.copy()
+
+    def stockouts(self, i: int, ids: np.ndarray, window: int = WINDOW) -> np.ndarray:
+        return self.stockout[max(0, i + 1 - window) : i + 1, ids].T.copy()
 
     def sample(self, first: int, size: int) -> np.ndarray:
         eligible = self.series[self.eligible(first)].copy()
@@ -64,12 +68,14 @@ def load_public(path: Path, last_cutoff: str | None = None) -> Panel:
         raise ValueError("no weekly forecast cutoffs in range")
     sales = pd.read_parquet(
         path / "daily.parquet",
-        columns=[*KEY, "date", "units_sold"],
+        columns=[*KEY, "date", "units_sold", "stockout"],
         filters=[[("date", "<=", cuts[-1])]],
     )
     frame = sales.pivot(index="date", columns=KEY, values="units_sold").astype(np.float32)
+    flags = sales.pivot(index="date", columns=KEY, values="stockout").reindex(frame.index)
     dates = pd.date_range(frame.index.min(), cuts[-1], name="date")
     frame = frame.reindex(dates)
+    flags = flags.reindex(dates).fillna(False).astype(bool)
     keys = frame.columns.to_frame(index=False)
     stores = pd.read_csv(path / "stores.csv", usecols=["store_id", "alcaldia", "opened"], parse_dates=["opened"])
     products = pd.read_csv(path / "products.csv", usecols=CATALOG_COLUMNS)
@@ -89,7 +95,7 @@ def load_public(path: Path, last_cutoff: str | None = None) -> Panel:
             for dow in range(7)
         ]
     )
-    return Panel(dates, series, sales_array, schedule[..., 0], schedule[..., 1].astype(bool), cuts)
+    return Panel(dates, series, sales_array, flags.to_numpy(), schedule[..., 0], schedule[..., 1].astype(bool), cuts)
 
 
 def read_cohort(forecasts: Path, panel: Panel, size: int) -> tuple[pd.MultiIndex, np.ndarray]:

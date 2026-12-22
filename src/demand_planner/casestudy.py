@@ -15,7 +15,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCK = re.compile(r"(<!-- case:(\w+) -->\n)(.*?)(<!-- /case:\2 -->)", re.S)
-MANAGER, TOOL = "manager-last-week", "seasonal-naive"
+MANAGER, TOOL = "manager-last-week", "lightgbm"
 
 
 def mxn(value: float) -> str:
@@ -28,6 +28,22 @@ def interval(pair: list[float]) -> str:
 
 def load(name: str) -> dict:
     return json.loads((ROOT / "results" / name).read_text())
+
+
+def paired(board: dict, a: str, b: str) -> dict:
+    """The stored paired difference of two contenders, as the saving of `a` over `b` (negative when `b` is cheaper)."""
+    for pair in board["pairs"]:
+        if (pair["cheaper"], pair["other"]) == (a, b):
+            return pair
+        if (pair["cheaper"], pair["other"]) == (b, a):
+            low, high = pair["saving_ci95"]
+            return {
+                **pair,
+                "saving_mxn": -pair["saving_mxn"],
+                "saving_ci95": [-high, -low],
+                "stores_cheaper": pair["stores"] - pair["stores_cheaper"],
+            }
+    raise KeyError(f"no paired difference of {a} and {b} in results/leaderboard.json")
 
 
 def data() -> str:
@@ -58,24 +74,30 @@ def costs() -> str:
         "| Regla de pedido | Ventas perdidas | Merma | Costo de inventario | Total | Intervalo 95% del total |",
         "| --- | ---: | ---: | ---: | ---: | --- |",
     ]
-    names = {MANAGER: "El gerente pide lo de la semana pasada", TOOL: "Pronóstico de la herramienta (cuantiles)"}
+    names = {
+        MANAGER: "El gerente pide lo de la semana pasada",
+        TOOL: "Pronóstico de la herramienta (LightGBM, cuantiles)",
+    }
     for key, label in (*names.items(), ("perfect", "Referencia: demanda verdadera conocida")):
         row = oracle if key == "perfect" else c[key]
         lines.append(
             f"| {label} | {mxn(row['lost_mxn'])} | {mxn(row['waste_mxn'])} | {mxn(row['holding_mxn'])} | "
             f"{mxn(row['total_mxn'])} | {interval(row['total_ci95'])} |"
         )
+    pair = paired(board, TOOL, MANAGER)
     saved = manager["total_mxn"] - tool["total_mxn"]
     ceiling = manager["total_mxn"] - oracle["total_mxn"]
-    overlap = manager["total_ci95"][0] <= tool["total_ci95"][1]
+    low, high = pair["saving_ci95"]
     lines += [
         "",
         f"**Ahorro:** {mxn(saved)} en la muestra y en estos {board['replay_days']} días, {saved / manager['total_mxn']:.0%} "
         f"del costo del gerente. Conocer la demanda verdadera ahorraría cerca de {mxn(ceiling)}, el techo de lo que puede mejorar un pronóstico. "
+        f"Comparando las dos reglas tienda por tienda con los mismos remuestreos, el intervalo de 95% del ahorro es "
+        f"{interval(pair['saving_ci95'])} y "
         + (
-            "Los intervalos de 95% de los dos totales se traslapan: la diferencia es la mejor estimación, no una certeza."
-            if overlap
-            else "Los intervalos de 95% de los dos totales no se traslapan."
+            f"excluye el cero: la herramienta cuesta menos en {pair['stores_cheaper']} de {pair['stores']} tiendas."
+            if low > 0
+            else "incluye el cero: la diferencia es la mejor estimación, no una certeza."
         ),
         f"Las ventas perdidas pesan {manager['lost_mxn'] / manager['total_mxn']:.0%} del costo del gerente y la merma "
         f"{manager['waste_mxn'] / manager['total_mxn']:.0%}.",
@@ -85,8 +107,8 @@ def costs() -> str:
 
 def decision(verdict: dict) -> str:
     if verdict["winner"] is not None:
-        return f"gana {verdict['winner']}, con un intervalo de 95% estrictamente menor al de los demás"
-    return "sin ganador, porque los intervalos de 95% del costo de los pronósticos se traslapan"
+        return f"gana {verdict['winner']}, con un intervalo pareado de 95% de la diferencia que excluye el cero frente a todos los demás"
+    return "sin ganador, porque el intervalo pareado de 95% de la diferencia incluye el cero entre el más barato y al menos otro"
 
 
 def models() -> str:
