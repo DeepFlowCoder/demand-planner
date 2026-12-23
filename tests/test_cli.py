@@ -144,6 +144,32 @@ def test_readme_numbers_match_the_committed_results():
     assert casestudy.main(["--check"]) == 0
 
 
+def test_both_readmes_show_the_same_figures_in_every_block():
+    # Intent: the English and the Spanish case study keep their figures in sync (the goal of the English README task).
+    import re
+
+    from demand_planner import casestudy
+
+    def numbers(text: str) -> list[str]:
+        return re.findall(r"\d[\d,.]*\d|\d", text)
+
+    for name in casestudy.BLOCKS:
+        english = casestudy.BLOCKS[name]("en")
+        spanish = casestudy.BLOCKS[name]("es")
+        assert numbers(english) == numbers(spanish), name
+
+
+def test_each_readme_links_to_the_other_before_its_first_section():
+    # Intent: each case study links to the other at the top (the goal of the English README task).
+    from demand_planner import casestudy, links
+
+    for lang, name in casestudy.FILES.items():
+        other = next(file for other_lang, file in casestudy.FILES.items() if other_lang != lang)
+        text = (casestudy.ROOT / name).read_text()
+        assert links.links(casestudy.ROOT / name)[0] == other
+        assert text.index(f"]({other})") < text.index("\n## ")
+
+
 def test_readme_numbers_follow_the_results_not_the_text(monkeypatch):
     from demand_planner import casestudy
 
