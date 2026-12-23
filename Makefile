@@ -142,7 +142,7 @@ lint:
 
 ci: lint data test
 
-# Fills the numbers of README.md from results/; CI fails when they are stale.
+# Fills the numbers of README.md (English) and README.es.md (Spanish) from results/; CI fails when either is stale.
 readme:
 	$(UV) run python -m demand_planner.casestudy
 
