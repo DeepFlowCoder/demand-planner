@@ -30,7 +30,7 @@ export function buildLines(index, payload) {
     expiryLimit: payload.ex[i],
     suggested: payload.su[i],
     binding: index.binding[payload.bd[i]],
-    demand: payload.D[i],
+    demand: payload.D ? payload.D[i] : null, // the latest live day's demand is not known yet
     rule: payload.ru[i],
   }));
 }

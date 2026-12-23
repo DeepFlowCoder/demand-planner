@@ -182,3 +182,22 @@ for (const width of [430, 820]) {
     await expect(firstLine(page).getByLabel(/^Cajas de/)).toBeVisible();
   });
 }
+
+test("Pedido del día opens on the latest live day without an outcome, and Piloto shows the pilot against the twin truth", async ({ page }) => {
+  // Intent (DEP-14): the order page shows the latest live day; a Piloto tab reads the nightly record, in Spanish.
+  const index = data("index.json");
+  const record = data("live.json");
+  await page.goto("/");
+  await expect(page.locator("#day")).toHaveValue(index.live_date);
+  await page.locator("tbody tr[data-product]").first().waitFor();
+  await page.locator("#send").click();
+  await expect(page.locator("#status")).toContainText("no muestra el resultado de un día en vivo");
+  await expect(page.locator("#outcome")).toBeHidden();
+
+  await page.getByRole("button", { name: "Piloto" }).click();
+  const saving = Math.abs(record.pilot.did.mxn_per_store_day).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+  await expect(page.locator(".pilot-headline").first()).toContainText(`${record.days.length} días en vivo`);
+  await expect(page.locator("main")).toContainText(saving);
+  await expect(page.locator("main")).toContainText("Ahorro verdadero");
+  await expect(page.locator("svg.pilot-chart").first()).toBeVisible();
+});

@@ -41,7 +41,7 @@ make test-geo  # needs make geo: checks against the downloaded INEGI files
 | `geo/web/` | Simplified GeoJSON of stores, trade areas and boroughs, with the results joined on |
 | `docs/maps/` | The exported maps shown in this README |
 | `results/new_stores.json`, `results/recovery.json`, `results/spatial.json` | First order of new stores, recovered effects, Moran's I and LISA |
-| `src/demand_planner/live.py`, `results/live.json` | The chain after the history ends: one more day per night, each graded against the forecast made the day before |
+| `src/demand_planner/live.py`, `src/demand_planner/pilot.py`, `results/live.json`, `results/live_orders.json` | The chain after the history ends as a pilot: one more day per night under two rules, the arms' pesos, the difference-in-differences estimate, the twin truth, the forecasters' grades and the champion |
 | `src/demand_planner/tool/` | The suggested-order engine and the export that writes `web/data/` |
 | `web/` | The manager web: sources, build, unit tests, Firestore rules, rules tests and browser journeys |
 | `geo/SOURCES.json` | Where each INEGI file comes from |
@@ -243,7 +243,7 @@ cask; do not use a VM. `make web-geometry` writes the simplified GeoJSON of stor
 ## Suggested-order tool for managers
 
 `web/` is the Spanish web a store manager uses each morning, over the same fictitious data: **Pedido del día**,
-**Tienda nueva** and **Vista regional**. A banner saying the data is fictitious is always on screen.
+**Tienda nueva**, **Piloto** and **Vista regional**. A banner saying the data is fictitious is always on screen.
 
 ```sh
 make data tool-data   # engine files in web/data/ (about 45 MB; not in git): 100 stores x 91 days x 81 products
@@ -260,14 +260,14 @@ results/service_levels.json; the category levels, pan 80%, lacteos, limpieza and
 brings, plus a minimum display of one piece, less shelf stock and units on the way; rounded up to whole cases, then
 capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
 days, p10/p50/p90 of the forecast, service demand, target, need, uncapped cases, both caps, which cap bound), and the
-page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The forecast
-is the benchmark's LightGBM (refit weekly on a year of the chain's history) because it beats seasonal-naive by a paired
+page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The replay forecast
+is the benchmark's LightGBM (refit weekly on a year of the chain's history; the latest live day uses the live run's champion) because it beats seasonal-naive by a paired
 95% interval that excludes zero and, unlike AutoETS, finishes the 91 replay days in minutes on a CPU without keys; the
 exported files only need daily quantiles, so another forecaster can replace it. The command line and MCP forecast one
 store's own CSV with AutoETS (decision 006). The shelf figure and the units on the way come from the
 generated data; in this chain an order always arrives the next morning, so units on the way are always zero.
 
-**Pedido del día** is a replay: pick any of the 91 days that end a week before the data ends, so what happened is known.
+**Pedido del día** opens on the latest live day (the order lines the live run's champion suggests tonight, with no outcome: the page keeps only the newest live day and never shows a live day's result). It is otherwise a replay: pick any of the 91 days that end a week before the data ends, so what happened is known.
 Supplier tabs show each line's forecast and range, shelf, suggested cases and an editable order in cases; a change needs a
 reason from a list, a negative or fractional number is refused, and an order above the shelf capacity is flagged. The
 total is in pesos. CSV and PDF export what is on screen. "Enviar pedido" saves it and shows what happened over the days
@@ -300,22 +300,48 @@ which never reaches Google. Publishing needs a Firebase project with Anonymous s
 ## The chain lives
 
 The history ends on 2026-11-30, but the chain does not stop. `make live` continues the simulation one day at a time
-with the same stock, ordering and demand rules as the history (`Inventory.day` runs both). For each new day it
-forecasts every store and product with the benchmark's LightGBM (refit weekly on a year of history, decision 006),
-advances the chain, and grades the forecast on that day:
+with the same stock, ordering and demand rules as the history (`Inventory.day` runs both), and since 2026-12-01 it
+does so as a pilot with a control group (decision 007).
+
+**Two worlds, one set of customers.** Demand depends only on the seed and the day, never on stock, so the chain runs
+twice with the same customers: in one world every store orders by the manager's rule, in the other every store
+orders what the engine suggests (LightGBM, refit weekly, decision 006; the series that did not sell on each of the
+last 21 days keep the rule). `demand_planner.pilot.assign_arms` puts 50 stores in the pilot and 50 in the control with
+a fixed seed, stratified by alcaldía and by size (above or below the median daily units of the 13 weeks before
+2026-12-01), dealt so every stratum splits within one store. A pilot store is read from the engine's world and a
+control store from the manager's, which is what a real pilot would observe.
+
+`results/live.json` holds, per live day:
 
 | Field | Meaning |
 | --- | --- |
-| `wape_sales` | Absolute error of the median over units sold, which stockouts cut short |
-| `wape_demand` | The same against the true demand the generator drew, which the forecaster never sees |
-| `bias_demand` | Signed error against true demand: negative means the model under-forecasts |
-| `coverage_80` | Share of series whose sales fall inside the 10th to 90th percentile |
+| `wape_sales`, `wape_demand`, `bias_demand`, `coverage_80` | LightGBM's forecast of the day before against units sold, against true demand (which the forecaster never sees), its signed error, and the share of series inside the 10th to 90th percentile; read on the observed world |
+| `arms.pilot`, `arms.control` | Pesos of margin lost to stockouts, waste at cost and holding (25% a year on end-of-day stock), summed over the arm's stores |
+| `twin.manager`, `twin.engine` | The same pesos for all 100 stores in each world |
+| `champion` | The forecaster the page suggests with that evening |
+
+and at the top: `pilot.did` (difference-in-differences: the change in cost per store per day from the 13 weeks
+before to the live days, pilot minus control, with a 95% interval that resamples stores inside each arm, 2,000
+draws, seed 20261222), `pilot.twin_pilot_stores` and `pilot.twin_all_stores` (what the engine truly saves, from the
+two worlds, with the stores it helped), `pilot.before` (the daily cost per store of each arm before the pilot),
+`pilot.arms` (which stores are in which arm), `comparison` and `switches` (the champion's challengers and any
+change), and `grades` (every graded forecaster's loss per store per day).
+
+**Grading and the champion.** Each night every keyless forecaster of the benchmark (seasonal-naive, the stockout-aware
+one, manager-last-week, AutoETS, LightGBM) forecasts the next day for the series the chain has data for; the day
+after, each forecast is scored in pesos (the quantile loss times the unit margin, summed per store). The champion
+starts as LightGBM and changes only when a challenger's loss is lower with a paired 95% interval over the same
+stores that excludes zero, and only after seven graded days. The champion makes tonight's suggestion on the page
+(`results/live_orders.json`, one order per store); the pilot stores keep ordering with LightGBM so the treatment does
+not change during the experiment. AutoETS takes minutes a day, so its grades of earlier nights are read back from
+`results/live.json`; delete the `grades` key or pass `--fresh` to recompute them.
 
 A day's randomness depends only on the seed and the day number, so replaying all live days gives the same result as
-advancing one a night: the nightly workflow (`.github/workflows/live.yml`, 06:30 UTC) keeps no state but
-`results/live.json`, which it commits. `make live LIVE_ARGS="--through 2026-12-31"` picks the last day and
-`--orders orders.csv` (columns `store_id, product_id, date, units`) replaces the rule's order for tomorrow's
-delivery with the units a manager placed. Stores that open after the history ends are not supported yet.
+advancing one a night: the nightly workflow (`.github/workflows/live.yml`, 06:30 UTC) keeps no state but the two
+files it commits, and `.github/workflows/pages.yml` rebuilds the page when it finishes. `make live
+LIVE_ARGS="--through 2026-12-31"` picks the last day and `--orders orders.csv` (columns `store_id, product_id, date,
+units`) replaces the manager's rule for tomorrow's delivery in the manager's world with the units a manager placed.
+Stores that open after the history ends are not supported yet.
 
 ## INEGI data and terms of use
 

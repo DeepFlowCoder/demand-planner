@@ -1,5 +1,7 @@
 name: live
-# Each night the fictitious chain lives one more day: the forecast made from the days before it is graded on it.
+# Each night the fictitious chain lives one more day as a pilot: 50 stores order what the engine suggests, 50 keep
+# the manager's rule, and every forecaster's forecast of the day before is graded on it. pages.yml rebuilds the page
+# when this run finishes.
 on:
   schedule:
     - cron: "30 6 * * *"
@@ -11,6 +13,7 @@ permissions:
 jobs:
   advance:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -20,6 +23,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add results/live.json
+          git add results/live.json results/live_orders.json
           git diff --cached --quiet || git commit -m "chore(live): advance the chain to $(date -u +%F)"
           git push

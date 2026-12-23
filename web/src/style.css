@@ -72,3 +72,52 @@ label.inline { display: flex; align-items: center; gap: 6px; padding-bottom: 6px
   table.order tr[data-product] { grid-template-columns: 1fr 1fr; }
   table.order td[data-label="Tu pedido (cajas)"], table.order td[data-label="Motivo"], table.order td:last-child { grid-column: 1 / -1; }
 }
+.pilot h2 { font-size: 17px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; max-width: 90ch; text-wrap: balance; }
+.pilot-sub { color: var(--muted); margin: 0 0 14px; font-size: 13px; max-width: 90ch; text-wrap: pretty; }
+.pilot-figures { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin: 0 0 16px; }
+.pilot-figure { display: grid; align-content: start; gap: 1px; padding: 0 28px; border-left: 1px solid var(--line); }
+.pilot-figure:first-child { padding-left: 0; border-left: 0; }
+.pilot-figure-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.pilot-figure-value { font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pilot-figure.hero .pilot-figure-value { color: var(--accent); }
+.pilot-figure-note { font-size: 12px; color: var(--muted); }
+.pilot details { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.pilot summary { cursor: pointer; width: fit-content; }
+.pilot details p { margin: 6px 0 0; max-width: 80ch; }
+.pilot table + .hint { margin-top: 10px; max-width: 90ch; }
+.pilot td { white-space: nowrap; }
+.pilot-chart-wrap { position: relative; }
+.pilot-tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+.pilot-chart { display: block; overflow: visible; max-width: 100%; }
+.pilot-chart text { font-family: inherit; paint-order: stroke fill; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.pilot-chart .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.pilot-chart .note { font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.pilot-chart .label { font-size: 13px; font-weight: 600; }
+.pilot-chart .label.pilot, .pilot-chart .dot.pilot { fill: var(--accent); }
+.pilot-chart .label.control, .pilot-chart .dot.control { fill: var(--muted); }
+.pilot-chart .grid { stroke: var(--line); stroke-width: 1; }
+.pilot-chart .zero { stroke: var(--ink); stroke-width: 1.5; }
+.pilot-chart .start { stroke: var(--muted); stroke-dasharray: 3 3; }
+.pilot-chart .line { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.pilot-chart .line.pilot { stroke: var(--accent); }
+.pilot-chart .line.control { stroke: var(--muted); stroke-width: 1.8; }
+.pilot-chart .interval { stroke-width: 4; stroke-linecap: round; }
+.pilot-chart .interval.pilot { stroke: var(--accent); }
+.pilot-chart .interval.control { stroke: var(--muted); }
+.pilot-chart .mark line { stroke: var(--ink); stroke-opacity: .3; }
+.pilot-chart .note.strong { font-size: 13px; font-weight: 600; }
+/* On a phone the three figures become rows and each table row becomes a block that keeps its column names. */
+@media (max-width: 700px) {
+  .pilot-figures { grid-template-columns: 1fr; }
+  .pilot-figure { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; padding: 8px 0; border-left: 0; border-top: 1px solid var(--line); }
+  .pilot-figure:last-child { border-bottom: 1px solid var(--line); }
+  .pilot-figure-value { font-size: 17px; text-align: right; }
+  .pilot-figure-note { flex-basis: 100%; }
+  .pilot thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pilot table, .pilot tbody { display: block; }
+  .pilot tbody tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .pilot tbody tr:first-child { border-top: 1px solid var(--line); }
+  .pilot tbody td { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 0; white-space: normal; text-align: right; }
+  .pilot tbody td:first-child { font-weight: 600; text-align: left; }
+  .pilot tbody td[data-label]::before { content: attr(data-label); color: var(--muted); text-align: left; white-space: nowrap; }
+}

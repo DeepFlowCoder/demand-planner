@@ -9,3 +9,4 @@ condicionan todas las demás.
 4. [Dónde vive la herramienta](004-donde-vive.md)
 5. [Local por omisión: CSV propio y MCP de solo lectura](005-local-y-mcp.md)
 6. [Decidir con diferencias pareadas](006-comparaciones-pareadas.md)
+7. [Un piloto con control y gemelo](007-piloto-en-vivo.md)

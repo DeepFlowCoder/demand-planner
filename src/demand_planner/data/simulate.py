@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -126,12 +127,13 @@ class Inventory:
         starting: np.ndarray,
         init_days: float,
         order_noise: np.ndarray,
-        order_override: np.ndarray | None = None,
+        order_override: np.ndarray | Callable[[np.ndarray, np.ndarray], np.ndarray] | None = None,
     ) -> dict[str, np.ndarray]:
         """Receive, sell, expire and order for one day; `order` is what arrives tomorrow.
 
         `order_override` holds units a manager chose, NaN where the rule decides. Where the supplier does not
-        deliver tomorrow or the store is closed it is ignored, as the rule's own order would be.
+        deliver tomorrow or the store is closed it is ignored, as the rule's own order would be. A callable gets
+        the day's sales and the stock left after them, so an order can use what today taught, as the rule does.
         """
         initial = np.ceil(self.reference[None, :] * init_days / self.case) * self.case
         init_qty = np.where(starting[:, None], initial, 0).astype(np.int64)
@@ -164,6 +166,8 @@ class Inventory:
         qty = np.ceil(need / self.case) * self.case
         room = np.floor(np.maximum(self.capacity - on_hand, 0) / self.case) * self.case
         qty = np.minimum(qty, room).astype(np.int64)
+        if callable(order_override):
+            order_override = order_override(sold, on_hand)
         if order_override is not None:
             qty = np.where(np.isnan(order_override), qty, np.nan_to_num(order_override)).astype(np.int64)
         qty = np.where(deliver_tomorrow & open_now, qty, 0)
@@ -293,12 +297,18 @@ def simulate_chain(stores: pd.DataFrame, catalog: pd.DataFrame, cfg: Config) -> 
     return tables, Chain(cfg, dates[-1], stores, catalog, zone_p, store_mult, inventory)
 
 
-def advance_day(chain: Chain, orders: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+def advance_day(
+    chain: Chain,
+    orders: pd.DataFrame | None = None,
+    policy: Callable[[pd.Timestamp, np.ndarray, np.ndarray], np.ndarray] | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Simulate the day after `chain.last` and return its `daily` and `truth_demand` rows.
 
     The day's randomness comes from the seed and the day number alone, so the chain is the same whether it is
     advanced one night at a time or all at once. `orders` (store_id, product_id, date, units) are the units a
-    manager placed that day for tomorrow's delivery; every other order follows the history's rule.
+    manager placed that day for tomorrow's delivery; every other order follows the history's rule. `policy` places
+    them instead from the day's sales and the stock left (both stores by products): it returns units, NaN where the
+    rule decides. A file of orders and a policy cannot both be given.
     """
     cfg, stores, catalog, inv = chain.cfg, chain.stores, chain.catalog, chain.inventory
     date = chain.last + pd.Timedelta(days=1)
@@ -319,7 +329,9 @@ def advance_day(chain: Chain, orders: pd.DataFrame | None = None) -> tuple[pd.Da
     demand = rng.poisson(lam * rng.gamma(OVERDISPERSION, 1 / OVERDISPERSION, lam.shape)).astype(np.int32)
     order_noise = np.exp(rng.normal(0, ORDER_NOISE_SD, (n_s, n_p)))
 
-    override = None
+    if orders is not None and policy is not None:
+        raise ValueError("give a file of orders or a policy, not both")
+    override = None if policy is None else (lambda sold, on_hand: policy(date, sold, on_hand))
     if orders is not None and len(orders):
         today = orders[pd.to_datetime(orders["date"]) == date]
         grid = np.full((n_s, n_p), np.nan)
