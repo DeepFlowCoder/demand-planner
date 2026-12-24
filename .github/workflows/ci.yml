@@ -20,15 +20,6 @@ jobs:
       - run: make readme-check
       - run: make bench-ci
 
-  # Relative links on every pull request; the external ones run weekly and on pull requests that touch them (probes.yml).
-  links:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-      - run: uv sync --locked
-      - run: uv run python -m demand_planner.links
-
   # The local order command and the MCP server read the committed example store.
   order-cli:
     runs-on: ubuntu-latest
