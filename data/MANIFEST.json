@@ -68,7 +68,7 @@
         "supplier_name",
         "delivery_days"
       ],
-      "content_sha256": "ebe81469fb57c1db261fdbf1d9e1a4a30245ba3b8348aa6e41b30a8d0cf3d514",
+      "content_sha256": "69e979d308503c3328f24d4a92ce7ccad5dabe96c5db16b89aa488a2d10fd640",
       "rows": 5
     },
     "truth/calendar_effects.csv": {
