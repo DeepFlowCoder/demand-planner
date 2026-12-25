@@ -13,10 +13,10 @@ CATEGORIES = [
 SUPPLIERS = pd.DataFrame(
     [
         ("PAN", "Panificadora Ficticia", (0, 1, 2, 3, 4, 5, 6)),
-        ("LAC", "Lacteos Ficticios", (0, 1, 2, 3, 4, 5, 6)),
+        ("LAC", "Lácteos Ficticios", (0, 1, 2, 3, 4, 5, 6)),
         ("REF", "Bebidas Ficticias", (0, 2, 4)),
         ("BOT", "Botanas Ficticias", (1, 3, 5)),
-        ("ALM", "Almacen Central Ficticio", (0, 3)),
+        ("ALM", "Almacén Central Ficticio", (0, 3)),
     ],
     columns=["supplier_id", "supplier_name", "delivery_days"],
 )

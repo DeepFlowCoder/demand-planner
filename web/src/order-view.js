@@ -104,7 +104,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
   const supplierTabs = index.suppliers.filter((s) => lines.some((l) => l.product.supplier === s.id));
   if (!supplierTabs.some((s) => s.id === state.tab)) state.tab = supplierTabs[0].id;
 
-  const body = h("div", { class: "panel" });
+  const body = h("div", { class: "panel", id: "supplier-panel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}` });
   const outcomeBox = h("div", { class: "panel", id: "outcome", hidden: true });
   const totalEl = h("span", { class: "total", id: "total" });
   const statusEl = h("span", { role: "status", id: "status", class: "hint" });
@@ -193,16 +193,38 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
         : `Hoy no se pide a ${supplier.name}: no entrega mañana. Entrega ${supplier.days.map(weekdayName).join(", ")}.`;
     const table = h("table", { class: "order", "aria-label": `Líneas de ${supplier.name}` },
       h("thead", {}, h("tr", {}, h("th", {}, "Producto"), h("th", { class: "num" }, "Pronóstico"), h("th", { class: "num" }, "Anaquel"),
-        h("th", { class: "num" }, "Sugerido"), h("th", {}, "Tu pedido (cajas)"), h("th", {}, "Motivo"), h("th", { class: "num" }, "Importe"), h("th", {}, ""))),
+        h("th", { class: "num" }, "Sugerido"), h("th", {}, "Tu pedido (cajas)"), h("th", {}, "Motivo"), h("th", { class: "num" }, "Importe"), h("th", {}, h("span", { class: "sr-only" }, "Cómo se calculó")))),
       h("tbody", {}, supplierLines.flatMap(makeRow)));
     body.replaceChildren(h("p", { class: orderable ? "hint" : "notice", text: info }), table);
     supplierLines.forEach(updateRow);
   };
 
+  // Tabs pattern: only the selected tab is in the Tab order; arrows, Home and End move between tabs.
+  const selectTab = (id, { focus = false } = {}) => {
+    state.tab = id;
+    for (const b of tabButtons.children) {
+      const on = b.dataset.supplier === id;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on) {
+        body.setAttribute("aria-labelledby", b.id);
+        if (focus) b.focus();
+      }
+    }
+    renderTab();
+  };
+  const moveTab = (event) => {
+    const ids = supplierTabs.map((s) => s.id);
+    const at = ids.indexOf(state.tab);
+    const target = { ArrowRight: (at + 1) % ids.length, ArrowLeft: (at - 1 + ids.length) % ids.length, Home: 0, End: ids.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectTab(ids[target], { focus: true });
+  };
   for (const supplier of supplierTabs) {
-    tabButtons.append(h("button", { role: "tab", type: "button", "data-supplier": supplier.id,
-      "aria-selected": String(supplier.id === state.tab),
-      onClick: () => { state.tab = supplier.id; for (const b of tabButtons.children) b.setAttribute("aria-selected", String(b.dataset.supplier === supplier.id)); renderTab(); } }, supplier.name));
+    tabButtons.append(h("button", { role: "tab", type: "button", id: `tab-${supplier.id}`, "data-supplier": supplier.id,
+      "aria-selected": String(supplier.id === state.tab), "aria-controls": "supplier-panel", tabindex: supplier.id === state.tab ? "0" : "-1",
+      onClick: () => selectTab(supplier.id), onKeydown: moveTab }, supplier.name));
   }
 
   const persist = async () => {
