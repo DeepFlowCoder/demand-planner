@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { toCsv } from "../src/csv.js";
+import { cell, toCsv } from "../src/csv.js";
+import { policy } from "../scripts/csp.mjs";
 import { buildLines, checkEdit, draftFrom, outcome, pooledError, savedDocument, shelfWarning, totals, unitsOf, verdicts } from "../src/orders.js";
 import { windowCost } from "../src/outcome.js";
 
@@ -111,4 +112,27 @@ test("a saved order with null or malformed edits yields only the usable ones", (
   const doc = { edits: [null, { p: 7 }, { p: "P001", cases: 3, reason: "Promoción" }, { p: "P002", cases: 1, reason: 7 }, { p: "P003", cases: 2, reason: {} }] };
   assert.deepEqual(draftFrom(doc), { P001: { cases: 3, reason: "Promoción" }, P002: { cases: 1, reason: "" }, P003: { cases: 2, reason: "" } });
   assert.deepEqual(draftFrom({ edits: "x" }), {});
+});
+
+test("a cell that starts like a formula is exported as text (DEP-20: a product named =HYPERLINK(\"x\"))", () => {
+  assert.equal(cell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
+  for (const text of ["+1", "-2", "@SUM(A1)", "\t=1"]) assert.equal(cell(text), `'${text}`);
+  assert.equal(cell("\r=1"), `"'\r=1"`);
+  assert.equal(cell("Cola 600 ml"), "Cola 600 ml");
+  assert.equal(cell(-5), "-5"); // a number is not text
+});
+
+test("the content security policy opens only the origins each mode needs", () => {
+  const local = policy({ mode: "local" });
+  assert.match(local, /default-src 'self'/);
+  assert.match(local, /worker-src 'self'/);
+  assert.match(local, /connect-src 'self'(;|$)/);
+  assert.match(local, /img-src 'self' data: blob:/);
+  assert.doesNotMatch(local, /googleapis|127\.0\.0\.1|unsafe/);
+  const live = policy({ mode: "firebase", firebase: {} });
+  assert.match(live, /connect-src 'self' https:\/\/identitytoolkit\.googleapis\.com https:\/\/securetoken\.googleapis\.com https:\/\/firestore\.googleapis\.com/);
+  assert.doesNotMatch(live, /127\.0\.0\.1/);
+  const emulated = policy({ mode: "firebase", emulator: { auth: "http://127.0.0.1:9099", firestoreHost: "127.0.0.1", firestorePort: 8080 } });
+  assert.match(emulated, /connect-src 'self' http:\/\/127\.0\.0\.1:9099 http:\/\/127\.0\.0\.1:8080/);
+  assert.doesNotMatch(emulated, /googleapis/);
 });

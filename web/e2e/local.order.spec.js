@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { DAY, STORE, fileText, firstLine, openOrder } from "./helpers.js";
+import { DAY, STORE, deleteSavedOrders, fileText, firstLine, openOrder, visitEveryView, watchPolicy } from "./helpers.js";
 
 const data = (path) => JSON.parse(readFileSync(new URL(`../dist/data/${path}`, import.meta.url)));
 
@@ -200,4 +200,55 @@ test("Pedido del día opens on the latest live day without an outcome, and Pilot
   await expect(page.locator("main")).toContainText(saving);
   await expect(page.locator("main")).toContainText("Ahorro verdadero");
   await expect(page.locator("svg.pilot-chart").first()).toBeVisible();
+});
+
+test("the built page declares a content security policy and the four views raise no violations", async ({ page }) => {
+  const problems = watchPolicy(page);
+  await page.goto("/");
+  const policy = await page.locator("meta[http-equiv='Content-Security-Policy']").getAttribute("content");
+  expect(policy).toContain("default-src 'self'");
+  expect(policy).toContain("connect-src 'self';");
+  await expect(page.locator("meta[name=referrer]")).toHaveAttribute("content", "no-referrer");
+  await page.locator("tbody tr[data-product]").first().waitFor();
+  await visitEveryView(page);
+  expect(problems).toEqual([]);
+});
+
+test("a manager saves an order, declines to delete it, then deletes it and the page forgets it", async ({ page }) => {
+  await openOrder(page);
+  await expect(page.locator("#privacy-note")).toContainText("nada sale de tu equipo");
+  const row = firstLine(page);
+  const current = Number(await row.locator("input.cases").inputValue());
+  await row.locator("input.cases").fill(String(current + 2));
+  await row.locator("select").selectOption("Promoción");
+  await page.locator("#save").click();
+  await expect(page.locator("#status")).toContainText("Pedido guardado");
+  expect(await page.evaluate(() => localStorage.getItem("demand-planner:orders:v1"))).toContain(`${STORE}_${DAY}`);
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Borrar mis pedidos guardados" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("demand-planner:orders:v1"))).not.toBeNull();
+
+  await deleteSavedOrders(page);
+  expect(await page.evaluate(() => localStorage.getItem("demand-planner:orders:v1"))).toBeNull();
+  await expect(firstLine(page).locator("input.cases")).toHaveValue(String(current));
+  await openOrder(page);
+  await expect(firstLine(page).locator("input.cases")).toHaveValue(String(current));
+});
+
+test("a product named like a formula reaches the CSV as text", async ({ page }) => {
+  // Intent (DEP-20): =HYPERLINK("x") must not run in a spreadsheet; the first line's name is swapped in the served data.
+  await page.route("**/data/index.json", async (route) => {
+    const index = JSON.parse(await (await route.fetch()).text());
+    for (const product of index.products) if (product.supplier === "BOT") { product.name = '=HYPERLINK("x")'; break; }
+    await route.fulfill({ json: index });
+  });
+  await openOrder(page);
+  const row = firstLine(page);
+  await row.locator("input.cases").fill("7");
+  await row.locator("select").selectOption("Promoción");
+  const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#csv").click()]);
+  const text = await fileText(csv, "utf8");
+  expect(text).toContain(`"'=HYPERLINK(""x"")"`);
+  expect(text).not.toMatch(/,=HYPERLINK/);
 });

@@ -39,6 +39,17 @@ def test_order_prints_the_suggestion_and_writes_the_reasons(tmp_path, capsys, no
     assert "faltan 14" in cola["motivo"]
 
 
+def test_formula_cells_in_the_exported_csv_are_plain_text(tmp_path):
+    """Intent (DEP-20): a product named =HYPERLINK("x") must not run as a formula in a spreadsheet."""
+    names = ['=HYPERLINK("x")', "+1", "-2", "@SUM(A1)", "\t=1", "\r=1", "Cola 600 ml"]
+    frame = pd.DataFrame({"producto": names, "pedir_unidades": [-5, 1, 2, 3, 4, 5, 6]})
+    out = tmp_path / "x.csv"
+    cli.neutralize(frame).to_csv(out, index=False)
+    saved = pd.read_csv(out, dtype=str, keep_default_na=False)
+    assert list(saved["producto"]) == ['\'=HYPERLINK("x")', "'+1", "'-2", "'@SUM(A1)", "'\t=1", "'\r=1", "Cola 600 ml"]
+    assert saved["pedir_unidades"][0] == "-5"  # a number is not text
+
+
 def test_days_before_a_products_first_sale_are_unknown_not_zero(tmp_path, monkeypatch):
     """AutoETS fits the whole window, so days before a product's first sale must reach it as NaN, not zero."""
     seen = {}

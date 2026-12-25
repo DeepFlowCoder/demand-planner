@@ -5,8 +5,12 @@ const COLUMNS = [
   "sugerido_piezas", "pedido_cajas", "pedido_piezas", "motivo", "costo_unitario_mxn", "importe_mxn",
 ];
 
-const cell = (value) => {
-  const text = String(value ?? "");
+// A spreadsheet runs a text cell that starts with one of these as a formula; the apostrophe makes it plain text.
+export const FORMULA_START = /^[=+\-@\t\r]/;
+
+export const cell = (value) => {
+  let text = String(value ?? "");
+  if (typeof value === "string" && FORMULA_START.test(text)) text = `'${text}`;
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 

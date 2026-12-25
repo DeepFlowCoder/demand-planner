@@ -5,6 +5,7 @@ export const orderKey = (store, date) => `${store}_${date || "apertura"}`;
 
 class LocalStorageBackend {
   label = "Guardado en este navegador";
+  note = "En modo navegador nada sale de tu equipo: tus pedidos viven solo en este navegador y se borran con el botón de abajo.";
 
   read() {
     try {
@@ -27,12 +28,17 @@ class LocalStorageBackend {
   async all() {
     return Object.values(this.read());
   }
+
+  async clear() {
+    localStorage.removeItem(LOCAL_KEY);
+  }
 }
 
 class FirebaseBackend {
   constructor(config) {
     this.config = config;
     this.label = "Guardado en tu sesión anónima";
+    this.note = "Tus pedidos se guardan en Firestore (Google), ligados a una sesión anónima sin nombre ni correo; el botón de abajo los borra.";
     this.ready = this.start();
   }
 
@@ -75,6 +81,12 @@ class FirebaseBackend {
     const collection = await this.collection();
     const snapshot = await this.fs.getDocs(collection);
     return snapshot.docs.map((d) => d.data());
+  }
+
+  async clear() {
+    const collection = await this.collection();
+    const snapshot = await this.fs.getDocs(collection);
+    await Promise.all(snapshot.docs.map((d) => this.fs.deleteDoc(d.ref)));
   }
 }
 
