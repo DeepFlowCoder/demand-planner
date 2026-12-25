@@ -8,12 +8,17 @@ import pandas as pd
 
 from demand_planner.data.calendar import event_flags
 
+from . import censoring
 from .panel import QCOLS, QUANTILES, Panel
 
 H = 7
 GLOBAL_WINDOW = 371  # include the previous occurrence of annual events before forecasting them again
 CORE = ("seasonal-naive", "stockout-aware-naive", "manager-last-week", "autoets", "lightgbm")
 FOUNDATION = ("chronos-2", "timesfm-2.5")
+# LightGBM trained and fed lags with stockout days raised to estimated demand (censoring.py), by estimator. Kept out of
+# CORE: decision 008 compares them with `lightgbm` on their own run, so the published leaderboard's winner rule
+# keeps its contenders.
+UNCENSORED = {"lightgbm-uncensored": "median", "lightgbm-km": "km"}
 
 
 def training_frame(values: np.ndarray, ids: np.ndarray, cutoff: pd.Timestamp) -> pd.DataFrame:
@@ -75,13 +80,25 @@ class GlobalLightGBM:
         self.model = None
         self.last_fit = None
 
-    def __call__(self, panel: Panel, i: int, ids: np.ndarray, cohort_only: bool) -> np.ndarray:
+    def __call__(
+        self, panel: Panel, i: int, ids: np.ndarray, cohort_only: bool, method: str | None = None
+    ) -> np.ndarray:
         train_ids = ids if cohort_only else np.flatnonzero(panel.eligible(i))
+
+        def read(series: np.ndarray, window: int, tail: bool) -> np.ndarray:
+            if method is None:
+                return panel.observed(i, series, window)
+            # The lags are the end of a longer window, since a day's estimate reads the weeks around it.
+            span = window + censoring.LEAD if tail else window
+            sold, flags = panel.observed(i, series, span), panel.stockouts(i, series, span)
+            return (
+                censoring.uncensor_tail(sold, flags, method, window)
+                if tail
+                else censoring.uncensor(sold, flags, method)
+            )
+
         return self.forecast(
-            panel.dates[i],
-            panel.observed(i, ids, 3 * H),
-            ids,
-            lambda: (panel.observed(i, train_ids, GLOBAL_WINDOW), train_ids),
+            panel.dates[i], read(ids, 3 * H, True), ids, lambda: (read(train_ids, GLOBAL_WINDOW, False), train_ids)
         )
 
     def forecast(self, cutoff: pd.Timestamp, recent: np.ndarray, ids: np.ndarray, training) -> np.ndarray:
@@ -181,13 +198,13 @@ class Forecaster:
     def __init__(self, name: str, checkpoint: Path | None, jobs: int = 1) -> None:
         self.name = name
         self.jobs = jobs
-        self.global_model = GlobalLightGBM() if name == "lightgbm" else None
+        self.global_model = GlobalLightGBM() if name == "lightgbm" or name in UNCENSORED else None
         self.foundation = LocalFoundation(name, checkpoint) if name in FOUNDATION else None
 
     def predict(self, panel: Panel, i: int, ids: np.ndarray, *, cohort_only: bool) -> np.ndarray:
         date = panel.dates[i]
         if self.global_model:
-            predictions = self.global_model(panel, i, ids, cohort_only)
+            predictions = self.global_model(panel, i, ids, cohort_only, UNCENSORED.get(self.name))
         else:
             values = panel.observed(i, ids)
             if self.foundation:

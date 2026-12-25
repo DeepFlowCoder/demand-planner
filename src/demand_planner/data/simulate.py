@@ -15,6 +15,8 @@ REMAINING_LIFE_BUCKETS = 32  # perishables up to 32 days are aged per day; longe
 ESTIMATE_SMOOTHING = 0.13  # about a two-week average of the manager's own (censored) sales
 ORDER_NOISE_SD = 0.25  # the manager's rule is imperfect: lognormal noise on the order-up-to level
 OVERDISPERSION = 20.0  # gamma-Poisson shape; larger is closer to plain Poisson
+# (date, sold, on_hand, stockout) -> units to order, NaN where the rule decides
+Policy = Callable[[pd.Timestamp, np.ndarray, np.ndarray, np.ndarray], np.ndarray]
 ANNUAL_GROWTH = 0.04
 
 
@@ -127,13 +129,14 @@ class Inventory:
         starting: np.ndarray,
         init_days: float,
         order_noise: np.ndarray,
-        order_override: np.ndarray | Callable[[np.ndarray, np.ndarray], np.ndarray] | None = None,
+        order_override: np.ndarray | Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray] | None = None,
     ) -> dict[str, np.ndarray]:
         """Receive, sell, expire and order for one day; `order` is what arrives tomorrow.
 
         `order_override` holds units a manager chose, NaN where the rule decides. Where the supplier does not
         deliver tomorrow or the store is closed it is ignored, as the rule's own order would be. A callable gets
-        the day's sales and the stock left after them, so an order can use what today taught, as the rule does.
+        the day's sales, the stock left after them and which series stocked out, so an order can use what today
+        taught, as the rule does.
         """
         initial = np.ceil(self.reference[None, :] * init_days / self.case) * self.case
         init_qty = np.where(starting[:, None], initial, 0).astype(np.int64)
@@ -167,7 +170,7 @@ class Inventory:
         room = np.floor(np.maximum(self.capacity - on_hand, 0) / self.case) * self.case
         qty = np.minimum(qty, room).astype(np.int64)
         if callable(order_override):
-            order_override = order_override(sold, on_hand)
+            order_override = order_override(sold, on_hand, (d > avail) & open_now)
         if order_override is not None:
             qty = np.where(np.isnan(order_override), qty, np.nan_to_num(order_override)).astype(np.int64)
         qty = np.where(deliver_tomorrow & open_now, qty, 0)
@@ -300,15 +303,15 @@ def simulate_chain(stores: pd.DataFrame, catalog: pd.DataFrame, cfg: Config) -> 
 def advance_day(
     chain: Chain,
     orders: pd.DataFrame | None = None,
-    policy: Callable[[pd.Timestamp, np.ndarray, np.ndarray], np.ndarray] | None = None,
+    policy: Policy | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Simulate the day after `chain.last` and return its `daily` and `truth_demand` rows.
 
     The day's randomness comes from the seed and the day number alone, so the chain is the same whether it is
     advanced one night at a time or all at once. `orders` (store_id, product_id, date, units) are the units a
     manager placed that day for tomorrow's delivery; every other order follows the history's rule. `policy` places
-    them instead from the day's sales and the stock left (both stores by products): it returns units, NaN where the
-    rule decides. A file of orders and a policy cannot both be given.
+    them instead from the day's sales, the stock left and the stockout flags (all stores by products): it returns
+    units, NaN where the rule decides. A file of orders and a policy cannot both be given.
     """
     cfg, stores, catalog, inv = chain.cfg, chain.stores, chain.catalog, chain.inventory
     date = chain.last + pd.Timedelta(days=1)
@@ -331,7 +334,7 @@ def advance_day(
 
     if orders is not None and policy is not None:
         raise ValueError("give a file of orders or a policy, not both")
-    override = None if policy is None else (lambda sold, on_hand: policy(date, sold, on_hand))
+    override = None if policy is None else (lambda sold, on_hand, out: policy(date, sold, on_hand, out))
     if orders is not None and len(orders):
         today = orders[pd.to_datetime(orders["date"]) == date]
         grid = np.full((n_s, n_p), np.nan)

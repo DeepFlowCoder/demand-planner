@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from demand_planner import live, pilot
+from demand_planner.forecaster import CHAIN
 
 
 @pytest.fixture(scope="module")
@@ -82,12 +83,17 @@ def test_policy_orders_arrive_the_next_morning(live_chain):
     pan = int(np.flatnonzero(prod["supplier_id"] == "PAN")[0])
     case = int(prod["case_size"].iloc[pan])
 
-    def policy(date, sold, on_hand):
+    seen = {}
+
+    def policy(date, sold, on_hand, stockout):
+        seen["stockout"] = stockout
         grid = np.full(sold.shape, np.nan)
         grid[0, pan] = 7 * case
         return grid
 
-    advance_day(chain, policy=policy)
+    first, _ = advance_day(chain, policy=policy)
+    # Intent (DEP-25): the engine reads the day's public stockout flags, the same ones the history publishes.
+    assert (seen["stockout"].ravel() == first["stockout"].to_numpy()).all() and seen["stockout"].any()
     second, _ = advance_day(chain)
     assert second["received_units"].to_numpy().reshape(len(chain.stores), -1)[0, pan] == 7 * case
     with pytest.raises(ValueError, match="not both"):
@@ -107,7 +113,7 @@ def two_nights(live_chain, monkeypatch_module):
     tables, chain = live_chain
     # AutoETS takes minutes a day; the cheap forecasters exercise the same grading and caching.
     monkeypatch_module.setattr(
-        live, "GRADED", ("seasonal-naive", "stockout-aware-naive", "manager-last-week", "lightgbm")
+        live, "GRADED", ("seasonal-naive", "stockout-aware-naive", "manager-last-week", "lightgbm", CHAIN)
     )
     monkeypatch_module.setattr(live, "CACHED", "seasonal-naive")
     through = pd.Timestamp("2026-12-03")
@@ -148,7 +154,7 @@ def test_every_keyless_forecaster_is_graded_on_every_store(two_nights, live_chai
     fresh, _, _ = two_nights
     _, chain = live_chain
     for day in fresh["grades"].values():
-        assert sorted(day) == ["lightgbm", "manager-last-week", "seasonal-naive", "stockout-aware-naive"]
+        assert sorted(day) == sorted(["lightgbm", CHAIN, "manager-last-week", "seasonal-naive", "stockout-aware-naive"])
         assert all(len(losses) == len(chain.stores) for losses in day.values())
 
 

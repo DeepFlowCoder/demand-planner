@@ -26,7 +26,7 @@ from demand_planner.bench.panel import QUANTILES
 from demand_planner.data.catalog import LEAD_TIME_DAYS, SUPPLIERS, build_catalog
 from demand_planner.data.generate import ROOT, load_stores
 from demand_planner.data.simulate import Chain, Config, advance_day, simulate_chain
-from demand_planner.forecaster import LIGHTGBM, ChainForecaster
+from demand_planner.forecaster import CHAIN, LIGHTGBM, ChainForecaster
 from demand_planner.orders import HOLDING_RATE_PER_DAY, horizons
 from demand_planner.tool.engine import line_arrays, load_levels, suggest_lines
 
@@ -37,10 +37,10 @@ WINDOW = GLOBAL_WINDOW  # the forecaster trains on a year of history
 RECENT = 21  # a series is forecast only if it sold on each of its last RECENT days
 LOW, MEDIAN, HIGH = (QUANTILES.index(q) for q in (0.10, 0.50, 0.90))
 PRE_WEEKS = 13  # the weeks before the first live day that the difference-in-differences compares against
-GRADED = CORE  # every forecaster that needs no key; AutoETS is the one worth caching
+GRADED = (*CORE, CHAIN)  # every forecaster that needs no key; AutoETS is the one worth caching
 CACHED = "autoets"
 CHAMPION_MIN_DAYS = 7  # a full week of grades first: Sundays stock out far more often than weekdays
-GRADE_VERSION = 1  # bump when what a grade means changes, so old grades are not reused
+GRADE_VERSION = 2  # bump when what a grade means changes, so old grades are not reused
 BENCH_WINDOW = 84  # the window the benchmark gives the naive forecasters and AutoETS
 
 
@@ -84,12 +84,15 @@ def eligible_series(window: np.ndarray) -> np.ndarray:
 
 
 def forecast(
-    name: str, window: np.ndarray, stockouts: np.ndarray, eligible: np.ndarray, cutoff, lightgbm
+    name: str, window: np.ndarray, stockouts: np.ndarray, eligible: np.ndarray, cutoff, lightgbm: dict
 ) -> np.ndarray:
-    """(eligible series, 7, quantiles) from `name`, the way the benchmark gives each its window."""
+    """(eligible series, 7, quantiles) from `name`, the way the benchmark gives each its window.
+
+    `lightgbm` holds the chain's two LightGBMs by name: the plain contender and the one that trains uncensored.
+    """
     values = window.T[eligible]
-    if name == LIGHTGBM:
-        return lightgbm(values, cutoff)
+    if name in lightgbm:
+        return lightgbm[name](values, cutoff, stockouts.T[eligible])
     if name == "autoets":
         recent = values[:, -BENCH_WINDOW:]
         return finalize(autoets(recent, np.arange(len(recent)), cutoff, jobs=4), len(recent), name)
@@ -143,8 +146,8 @@ def before_costs(tables: dict[str, pd.DataFrame], chain: Chain) -> tuple[np.ndar
 class Engine:
     """The order the engine suggests, placed every evening in its world with the forecaster the chain adopted."""
 
-    def __init__(self, chain: Chain, window: np.ndarray) -> None:
-        self.catalog, self.window = chain.catalog, window
+    def __init__(self, chain: Chain, window: np.ndarray, stockouts: np.ndarray) -> None:
+        self.catalog, self.window, self.stockouts = chain.catalog, window, stockouts
         self.n_stores = len(chain.stores)
         self.forecaster = ChainForecaster()
         self.levels = load_levels(SERVICE if SERVICE.exists() else None, chain.catalog)
@@ -171,11 +174,12 @@ class Engine:
             for s in range(self.n_stores)
         ]
 
-    def __call__(self, date: pd.Timestamp, sold: np.ndarray, on_hand: np.ndarray) -> np.ndarray:
+    def __call__(self, date: pd.Timestamp, sold: np.ndarray, on_hand: np.ndarray, stockout: np.ndarray) -> np.ndarray:
         self.window = slide(self.window, sold.ravel())
+        self.stockouts = slide(self.stockouts, stockout.ravel())
         eligible = eligible_series(self.window)
         preds = np.zeros((len(eligible), H, len(QUANTILES)), dtype=np.float32)
-        preds[eligible] = self.forecaster(self.window.T[eligible], date)
+        preds[eligible] = self.forecaster(self.window.T[eligible], date, self.stockouts.T[eligible])
         units = np.stack([t["units"].to_numpy(float) for t in self.lines(preds, on_hand, date)])
         # A series that did not sell on each of its last days has no forecast: the manager's rule keeps it.
         return np.where(eligible.reshape(units.shape), units, np.nan)
@@ -240,10 +244,10 @@ def run(
     daily = tables["daily"]
     sold_window = history_window(chain, daily)
     out_window = history_window(chain, daily, "stockout", 0).astype(bool)
-    engine = Engine(engine_world, sold_window.copy())
-    observed = ChainForecaster()
+    engine = Engine(engine_world, sold_window.copy(), out_window.copy())
+    observed = {LIGHTGBM: ChainForecaster(None), CHAIN: ChainForecaster()}
 
-    champion, graded = LIGHTGBM, np.zeros((len(GRADED), n_s))
+    champion, graded = CHAIN, np.zeros((len(GRADED), n_s))
     names = list(GRADED)
     days, grades, switches = [], {}, []
     comparison: list[dict] = []
@@ -288,7 +292,7 @@ def run(
             losses[name] = np.round(np.bincount(store_of[eligible], weights=loss, minlength=n_s), 2)
         grades[date] = {name: round2(losses[name]) for name in names}
         graded += np.stack([losses[name] for name in names])
-        record = {"date": date, **score(pending[LIGHTGBM][:, 0], sold[eligible], demand[eligible])}
+        record = {"date": date, **score(pending[CHAIN][:, 0], sold[eligible], demand[eligible])}
         record["arms"] = {"pilot": arm_costs(cost_o, is_pilot), "control": arm_costs(cost_o, ~is_pilot)}
         record["twin"] = {
             "manager": arm_costs(cost_m, np.ones(n_s, bool)),
@@ -380,7 +384,7 @@ def main(argv: list[str] | None = None) -> None:
     record = {
         "seed": cfg.seed,
         "history_end": cfg.end,
-        "forecaster": LIGHTGBM,
+        "forecaster": CHAIN,
         "pilot_seed": pilot.PILOT_SEED,
         **result,
     }

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .evaluate import evaluate
 from .forecast import BIGQUERY, forecast
-from .models import CORE, FOUNDATION
+from .models import CORE, FOUNDATION, UNCENSORED
 from .panel import SAMPLE
 from .reporting import render, track
 from .sandbox import Unavailable, bigquery, connect
@@ -18,7 +18,7 @@ def main() -> None:
     predict = commands.add_parser("forecast", help="fit and forecast from observed sales only")
     predict.add_argument("--public", type=Path, default=Path("data/generated"))
     predict.add_argument("--output", required=True, type=Path)
-    predict.add_argument("--models", nargs="+", choices=(*CORE, *FOUNDATION), default=[*CORE, *FOUNDATION])
+    predict.add_argument("--models", nargs="+", choices=(*CORE, *FOUNDATION, *UNCENSORED), default=[*CORE, *FOUNDATION])
     predict.add_argument("--chronos", type=Path)
     predict.add_argument("--timesfm", type=Path)
     predict.add_argument("--weeks", type=int)

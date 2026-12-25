@@ -20,7 +20,7 @@ from demand_planner.bench.models import GLOBAL_WINDOW
 from demand_planner.bench.panel import MIN_HISTORY
 from demand_planner.bench.replay import COSTS, Replay
 from demand_planner.data.simulate import REMAINING_LIFE_BUCKETS
-from demand_planner.forecaster import LIGHTGBM, ChainForecaster
+from demand_planner.forecaster import CHAIN, ChainForecaster
 from demand_planner.geostat.frames import Chain, load_chain
 from demand_planner.orders import CANDIDATE_LEVELS, SERVICE_LEVEL, category_levels
 
@@ -55,7 +55,10 @@ def costs_by_level(chain: Chain, suppliers: pd.DataFrame) -> dict[str, np.ndarra
         for i in days:
             window = chain.sold[max(0, i + 1 - GLOBAL_WINDOW) : i + 1][:, stores, :]
             values = window.transpose(1, 2, 0).reshape(-1, window.shape[0])
-            preds = forecaster(values, chain.dates[i]).reshape(len(stores), n_products, 7, -1)
+            flags = chain.stockout[max(0, i + 1 - GLOBAL_WINDOW) : i + 1][:, stores, :].transpose(1, 2, 0)
+            preds = forecaster(values, chain.dates[i], flags.reshape(len(values), -1)).reshape(
+                len(stores), n_products, 7, -1
+            )
             horizon, orderable = schedule(chain.products, suppliers, chain.dates[i].day_of_week)
             preds = preds.reshape(len(series), 7, -1)
             h, ok = np.tile(horizon, len(stores)), np.tile(orderable, len(stores))
@@ -96,7 +99,7 @@ def record(chain: Chain, suppliers: pd.DataFrame) -> dict:
     return {
         "schema_version": 1,
         "fictitious": True,
-        "forecaster": LIGHTGBM,
+        "forecaster": CHAIN,
         "candidates": list(CANDIDATE_LEVELS),
         "stores_in_fit": len(result["stores"]),
         "fit_days": [chain.dates[spans["fit"][0]].date().isoformat(), chain.dates[spans["fit"][-1]].date().isoformat()],
