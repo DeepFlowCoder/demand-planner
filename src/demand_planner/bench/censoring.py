@@ -8,7 +8,11 @@ them. They differ in what a stockout day is raised to:
   demand fell under the shelf, so the median is biased low, and the more days stock out the lower it falls.
 - `km`: the median, among demands at least as large as the day's own sales, of the Kaplan-Meier estimate of the
   window's demand with each stockout day a right-censored sale. It keeps the demand the shelf cut off in the tail.
-  Probability the estimate leaves beyond the window's largest sale is put at that sale.
+  Probability the estimate leaves beyond the window's largest sale is put at that sale, so it cannot read demand
+  above every sale the window saw.
+- `poisson`: the expected demand of the day given that it reached its sales, with the window's daily demand a Poisson
+  whose mean is fitted by expectation-maximisation to the window's days, each stockout day a right-censored sale.
+  It reads above the largest sale, where the other two cannot, and needs the day to be Poisson-like.
 """
 
 from __future__ import annotations
@@ -19,7 +23,8 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 WEEKS = 9
-METHODS = ("median", "km")
+METHODS = ("median", "km", "poisson")
+EM_STEPS = 25
 LEAD = (WEEKS // 2) * 7  # days before a day that its estimate reads
 CHUNK = 4096  # series per block, so the (series, days, WEEKS) windows stay small
 
@@ -66,6 +71,41 @@ def _km_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
     return out
 
 
+def _poisson_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
+    """E[demand | demand >= sales] under a Poisson fitted to each censored day's window by EM; NaN without a sale."""
+    from scipy.special import pdtrc
+
+    sales = _windows(day, weeks)
+    censored = _windows(np.where(flag, 1.0, 0.0), weeks) > 0
+    target = np.argwhere(flag)
+    out = np.full(day.shape, np.nan)
+    if not len(target):
+        return out
+    rows, cols = target[:, 0], target[:, 1]
+    values, cens, own = sales[rows, cols], censored[rows, cols], day[rows, cols]
+    finite = np.isfinite(values)
+    count = finite.sum(axis=1)
+    known = np.where(finite, values, 0.0)
+
+    def tail(k: np.ndarray, mean: np.ndarray) -> np.ndarray:
+        """P(D >= k) for a Poisson of the given mean; 1 where k is not positive."""
+        return np.where(k > 0, pdtrc(np.maximum(k - 1, 0), mean), 1.0)
+
+    def expected(low: np.ndarray, mean: np.ndarray) -> np.ndarray:
+        # k P(k) = mean P(k - 1), so E[D | D >= s] = mean P(D >= s - 1) / P(D >= s); never below s.
+        with np.errstate(divide="ignore", invalid="ignore"):
+            value = mean * tail(low - 1, mean) / tail(low, mean)
+        return np.where(np.isfinite(value), np.maximum(value, low), low)
+
+    mean = np.maximum(known.sum(axis=1) / np.maximum(count, 1), 0.1)
+    cap = 3 * np.maximum(known.max(axis=1), 1)  # a window that only ever stocked out has no upper bound on demand
+    for _ in range(EM_STEPS):
+        filled = np.where(cens & finite, expected(known, mean[:, None]), known)
+        mean = np.minimum(np.maximum((filled * finite).sum(axis=1) / np.maximum(count, 1), 0.1), cap)
+    out[rows, cols] = np.where(count > 0, expected(own, mean), np.nan)
+    return out
+
+
 def uncensor_tail(history: np.ndarray, stockout: np.ndarray, method: str, keep: int, weeks: int = WEEKS) -> np.ndarray:
     """The last `keep` days of `history` as `uncensor` would give them for the whole series, without the whole series.
 
@@ -93,7 +133,7 @@ def uncensor(values: np.ndarray, stockout: np.ndarray, method: str = "median", w
             flag = stockout[block][:, columns].astype(bool) & np.isfinite(day)
             if not flag.any():
                 continue
-            fill = (_median_fill if method == "median" else _km_fill)(day, flag, weeks)
+            fill = {"median": _median_fill, "km": _km_fill, "poisson": _poisson_fill}[method](day, flag, weeks)
             raised = np.where(flag & np.isfinite(fill), np.maximum(day, fill), day)
             result[start : start + CHUNK, columns] = raised
     return result

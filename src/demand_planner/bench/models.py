@@ -18,7 +18,7 @@ FOUNDATION = ("chronos-2", "timesfm-2.5")
 # LightGBM trained and fed lags with stockout days raised to estimated demand (censoring.py), by estimator. Kept out of
 # CORE: decision 008 compares them with `lightgbm` on their own run, so the published leaderboard's winner rule
 # keeps its contenders.
-UNCENSORED = {"lightgbm-uncensored": "median", "lightgbm-km": "km"}
+UNCENSORED = {"lightgbm-uncensored": "median", "lightgbm-km": "km", "lightgbm-poisson": "poisson"}
 
 
 def training_frame(values: np.ndarray, ids: np.ndarray, cutoff: pd.Timestamp) -> pd.DataFrame:

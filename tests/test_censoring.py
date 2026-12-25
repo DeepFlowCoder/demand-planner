@@ -27,11 +27,11 @@ def test_a_stockout_day_is_raised_to_the_estimate_of_its_five_week_window():
 def test_only_stockout_days_change_and_never_downwards(method):
     values, out = one_weekday([9, 6, 12, 8, 9], [2])
     result = censoring.uncensor(values, out, method, weeks=5)
-    assert result[0, 20] == 12.0  # a stockout day that sold more than the window's estimate keeps its sales
+    assert result[0, 20] >= 12.0  # a stockout day that sold more than the window's estimate is never lowered
     assert (result[~out] == values[~out]).all()
 
 
-@pytest.mark.parametrize("method", censoring.METHODS)
+@pytest.mark.parametrize("method", ["median", "km"])
 def test_a_window_with_no_other_sale_and_a_closed_day_keep_what_was_seen(method):
     values, out = one_weekday([np.nan, 5, np.nan, np.nan, np.nan], [1])
     result = censoring.uncensor(values, out, method, weeks=5)
@@ -58,3 +58,15 @@ def test_the_end_of_a_window_is_the_same_whether_or_not_the_start_is_read():
     for method in censoring.METHODS:
         whole = censoring.uncensor(sold, out, method)[:, -21:]
         assert np.array_equal(censoring.uncensor_tail(sold, out, method, 21), whole)
+
+
+def test_only_the_poisson_estimate_reads_demand_above_a_shelf_that_never_changed():
+    # Demand of 10 a day against a shelf that always holds 9: the days that sold 9 are the days that stocked out or
+    # sold exactly 9, so no sale in any window is above 9. The two estimators that read the sales alone stay at 9.
+    rng = np.random.default_rng(20261224)
+    demand = rng.poisson(10, (500, 63)).astype(float)
+    sold = np.minimum(demand, 9)
+    out = demand > 9
+    raised = {m: censoring.uncensor(sold, out, m)[out].mean() for m in censoring.METHODS}
+    assert raised["median"] == raised["km"] == 9.0
+    assert 11.5 < raised["poisson"] < 13.5  # a Poisson of 10 averages 11.9 on the days it reaches 10 or more
