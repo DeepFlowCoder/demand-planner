@@ -18,7 +18,7 @@ from demand_planner.bench.models import GLOBAL_WINDOW, UNCENSORED, GlobalLightGB
 LIGHTGBM = "lightgbm"
 AUTOETS = "autoets"
 # What the chain's LightGBM learns demand from: sales with stockout days raised to estimated demand (decision 008).
-ESTIMATOR = "median"
+ESTIMATOR = "poisson"
 
 
 def name_of(estimator: str) -> str:

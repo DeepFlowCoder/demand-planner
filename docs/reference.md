@@ -205,7 +205,37 @@ estimate of the demand (`bench/censoring.py`), and writes `results/uncensored.js
 
 <!-- uncensored:start -->
 
-Not run yet.
+Full comparison window: 1,000 series across 94 stores; 26 weekly cut(s) and 176 replay day(s).
+
+| Contender | Lost margin (MXN) | Waste (MXN) | Holding (MXN) | Total (MXN) | 95% interval (MXN) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| lightgbm | 494,614.22 | 87,303.35 | 38,897.16 | 620,814.73 | 501,070.02 – 755,848.19 |
+| lightgbm-km | 490,050.22 | 97,140.00 | 38,681.70 | 625,871.92 | 506,066.35 – 761,628.53 |
+| lightgbm-poisson | 489,218.39 | 97,363.30 | 38,759.68 | 625,341.37 | 504,580.65 – 759,325.57 |
+| lightgbm-uncensored | 493,103.58 | 91,362.69 | 38,646.09 | 623,112.36 | 503,214.74 – 757,594.67 |
+| manager-last-week | 783,286.10 | 102,224.72 | 24,277.11 | 909,787.93 | 768,551.23 – 1,068,334.01 |
+| seasonal-naive | 504,756.24 | 196,197.58 | 37,129.16 | 738,082.98 | 607,045.30 – 885,226.77 |
+| perfect-demand | 436,644.20 | 25,319.57 | 23,761.38 | 485,725.15 | 376,241.41 – 611,592.51 |
+
+Paired differences on the same store draws; a pair is separated when the interval excludes zero.
+
+| Cheaper | Than | Saving (MXN) | 95% paired interval (MXN) | Stores cheaper | Separated |
+| --- | --- | ---: | ---: | ---: | :---: |
+| lightgbm | lightgbm-uncensored | 2,297.63 | -868.89 – 5,541.17 | 43 of 94 | no |
+| lightgbm | lightgbm-poisson | 4,526.64 | 1,991.03 – 7,346.36 | 50 of 94 | yes |
+| lightgbm | lightgbm-km | 5,057.19 | 1,818.46 – 8,459.79 | 44 of 94 | yes |
+| lightgbm | seasonal-naive | 117,268.25 | 91,943.10 – 144,575.78 | 86 of 94 | yes |
+| lightgbm | manager-last-week | 288,973.20 | 258,625.92 – 322,143.84 | 94 of 94 | yes |
+| lightgbm-uncensored | lightgbm-poisson | 2,229.02 | -557.73 – 5,274.92 | 54 of 94 | no |
+| lightgbm-uncensored | lightgbm-km | 2,759.56 | -890.41 – 6,489.30 | 54 of 94 | no |
+| lightgbm-uncensored | seasonal-naive | 114,970.62 | 90,515.53 – 142,039.62 | 86 of 94 | yes |
+| lightgbm-uncensored | manager-last-week | 286,675.57 | 257,261.77 – 319,393.42 | 94 of 94 | yes |
+| lightgbm-poisson | lightgbm-km | 530.55 | -1,886.02 – 3,096.80 | 37 of 94 | no |
+| lightgbm-poisson | seasonal-naive | 112,741.61 | 88,184.25 – 140,035.07 | 85 of 94 | yes |
+| lightgbm-poisson | manager-last-week | 284,446.55 | 254,598.64 – 317,242.77 | 94 of 94 | yes |
+| lightgbm-km | seasonal-naive | 112,211.06 | 87,990.43 – 138,808.66 | 85 of 94 | yes |
+| lightgbm-km | manager-last-week | 283,916.01 | 254,059.83 – 316,651.10 | 94 of 94 | yes |
+| seasonal-naive | manager-last-week | 171,704.95 | 140,792.53 – 202,852.87 | 81 of 94 | yes |
 
 <!-- uncensored:end -->
 
