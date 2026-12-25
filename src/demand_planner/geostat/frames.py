@@ -31,6 +31,7 @@ class Chain:
     schedule: tuple[np.ndarray, np.ndarray]  # protection horizon and orderable flag, each (weekday, product)
     flags: pd.DataFrame
     demand: np.ndarray | None = None  # (day, store, product) true demand; only evaluation reads it
+    stockout: np.ndarray | None = None  # (day, store, product) the public stockout flag, False while closed
 
 
 def area_features(stores: pd.DataFrame) -> pd.DataFrame:
@@ -71,18 +72,28 @@ def build_chain(
     s_index, p_index = pd.Index(stores["store_id"]), pd.Index(products["product_id"])
     sold = _cube(daily, "units_sold", dates, s_index, p_index)
     demand = None if true is None else _cube(true, "true_demand", dates, s_index, p_index)
+    flagged = None
+    if "stockout" in daily:
+        flagged = (
+            np.nan_to_num(
+                _cube(daily.assign(stockout=daily["stockout"].astype(np.float32)), "stockout", dates, s_index, p_index)
+            )
+            > 0
+        )
     opened = pd.to_datetime(stores["opened"])
     open_idx = np.maximum(dates.get_indexer(opened, method="bfill"), 0)
     days = {s: tuple(map(int, delivery[s].split())) for s in delivery.index}
     table = np.array([[horizons(dow, days[s], LEAD_TIME_DAYS) for s in products["supplier_id"]] for dow in range(7)])
     return Chain(
         dates, stores, products, sold, open_idx, (opened <= dates[0]).to_numpy(),
-        (table[..., 0], table[..., 1].astype(bool)), event_flags(dates), demand,
+        (table[..., 0], table[..., 1].astype(bool)), event_flags(dates), demand, flagged,
     )  # fmt: skip
 
 
 def load_chain(public: Path, truth: Path | None = None) -> Chain:
-    daily = pd.read_parquet(public / "daily.parquet", columns=["store_id", "product_id", "date", "units_sold"])
+    daily = pd.read_parquet(
+        public / "daily.parquet", columns=["store_id", "product_id", "date", "units_sold", "stockout"]
+    )
     true = None
     if truth is not None:
         true = pd.read_parquet(truth / "demand.parquet", columns=["store_id", "product_id", "date", "true_demand"])

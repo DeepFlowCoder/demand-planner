@@ -1,6 +1,6 @@
 UV ?= uv
 
-.PHONY: setup geo stores model areas data bench bench-ci test test-geo test-geostat test-qgis lint ci
+.PHONY: setup geo stores model areas data bench bench-uncensored bench-ci test test-geo test-geostat test-qgis lint ci
 .PHONY: web-geometry new-stores recovery spatial sites sites-points sites-web web project maps
 .PHONY: service tool-data tool-build tool-test tool-rules tool-e2e live readme readme-check links
 
@@ -40,6 +40,16 @@ bench:
 	$(if $(BIGQUERY_PROJECT),$(BENCH) bigquery --forecasts "$$work/forecasts" --project "$(BIGQUERY_PROJECT)";) \
 	$(BENCH) evaluate --forecasts "$$work/forecasts" --mlflow-db results/mlflow/bench.db; \
 	$(BENCH) render --readme docs/reference.md
+
+# Decision 008: the LightGBM of the chain trained on sales with the stockout days raised to estimated demand, against
+# the plain one, scored on the same cohort and replay as make bench. Writes results/uncensored.json.
+bench-uncensored:
+	@set -eu; work=$$(mktemp -d results/work.XXXXXX); trap 'rm -rf "$$work"' EXIT; \
+	$(BENCH) forecast --output "$$work/forecasts" --models manager-last-week seasonal-naive lightgbm \
+	  lightgbm-uncensored lightgbm-km lightgbm-poisson; \
+	$(BENCH) evaluate --forecasts "$$work/forecasts" --output "$$work/results"; \
+	cp "$$work/results/leaderboard.json" results/uncensored.json; \
+	$(BENCH) render --leaderboard results/uncensored.json --readme docs/reference.md --section uncensored
 
 # Keyless, reduced comparison that exercises every CPU contender and both stages twice.
 bench-ci:

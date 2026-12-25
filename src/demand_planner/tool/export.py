@@ -18,7 +18,7 @@ import pandas as pd
 from demand_planner.bench.models import GLOBAL_WINDOW
 from demand_planner.bench.panel import MIN_HISTORY
 from demand_planner.data.catalog import REFERENCE_RATE
-from demand_planner.forecaster import LIGHTGBM, ChainForecaster
+from demand_planner.forecaster import CHAIN, ChainForecaster
 from demand_planner.geostat.frames import Chain, _cube, load_chain
 from demand_planner.orders import DISPLAY_MIN, category_levels
 
@@ -26,7 +26,7 @@ from .engine import BINDING, LINE_FIELDS, line_arrays, load_levels, schedule, su
 
 WEEKS = 13
 LAST_OFFSET = 7  # the last replay day is a week before the data ends, so what happened is known for every line
-FORECASTER = LIGHTGBM
+FORECASTER = CHAIN
 
 
 def replay_days(chain: Chain) -> list[int]:
@@ -62,7 +62,10 @@ def build_days(
             continue
         window = chain.sold[max(0, i + 1 - GLOBAL_WINDOW) : i + 1][:, stores, :]
         values = window.transpose(1, 2, 0).reshape(-1, window.shape[0])
-        preds = forecaster(values, chain.dates[i]).reshape(len(stores), n_products, 7, -1)
+        flags = chain.stockout[max(0, i + 1 - GLOBAL_WINDOW) : i + 1][:, stores, :].transpose(1, 2, 0)
+        preds = forecaster(values, chain.dates[i], flags.reshape(len(values), -1)).reshape(
+            len(stores), n_products, 7, -1
+        )
         horizon, orderable = schedule(chain.products, suppliers, chain.dates[i].day_of_week)
         for k, s in enumerate(stores):
             lines = suggest_lines(

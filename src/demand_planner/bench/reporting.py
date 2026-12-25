@@ -4,11 +4,10 @@ import json
 import os
 from pathlib import Path
 
-START = "<!-- bench:start -->"
-END = "<!-- bench:end -->"
+SECTIONS = ("bench", "uncensored")  # the README table of the contenders that decide the winner, and decision 008's run
 
 
-def table(record: dict) -> str:
+def table(record: dict, decide: bool = True) -> str:
     scope = "Full comparison window" if record["full_comparison_window"] else "Reduced validation run, not a ranking"
     rows = [
         f"{scope}: {record['cohort_series']:,} series across {record['cohort_stores']} stores; "
@@ -38,7 +37,10 @@ def table(record: dict) -> str:
                 f"| {p['cheaper']} | {p['other']} | {money(p['saving_mxn'])} | {interval} | "
                 f"{p['stores_cheaper']} of {p['stores']} | {'yes' if p['separated'] else 'no'} |"
             )
-    rows.extend(["", f"Decision: {record['decision']['winner'] or 'no winner'}. {record['decision']['reason']}", ""])
+    if decide:
+        rows.extend(
+            ["", f"Decision: {record['decision']['winner'] or 'no winner'}. {record['decision']['reason']}", ""]
+        )
     better = record["perfect_demand"]["lower_cost_contenders"]
     if better:
         rows.extend([f"Lower cost than the perfect-demand reference: {', '.join(better)}.", ""])
@@ -46,17 +48,23 @@ def table(record: dict) -> str:
     return "\n".join(rows).rstrip()
 
 
-def render(leaderboard: Path, readme: Path | None) -> None:
-    text = table(json.loads(leaderboard.read_text()))
+def render(leaderboard: Path, readme: Path | None, section: str = "bench") -> None:
+    """Print the table, or replace the one between `section`'s markers in `readme`.
+
+    A section other than the main leaderboard compares a chosen few contenders, so it shows no winner: the pairs
+    carry its decision.
+    """
+    start, end = f"<!-- {section}:start -->", f"<!-- {section}:end -->"
+    text = table(json.loads(leaderboard.read_text()), decide=section == "bench")
     if readme is None:
         print(text)
         return
     existing = readme.read_text()
-    head, sep, tail = existing.partition(START)
-    _, stop, ending = tail.partition(END)
-    if not sep or not stop or START in ending or END in head:
-        raise ValueError("README needs one unique pair of benchmark markers")
-    readme.write_text(f"{head}{START}\n\n{text}\n\n{END}{ending}")
+    head, sep, tail = existing.partition(start)
+    _, stop, ending = tail.partition(end)
+    if not sep or not stop or start in ending or end in head:
+        raise ValueError(f"{readme} needs one unique pair of {section} markers")
+    readme.write_text(f"{head}{start}\n\n{text}\n\n{end}{ending}")
 
 
 def track(leaderboard: Path, local_db: Path) -> None:

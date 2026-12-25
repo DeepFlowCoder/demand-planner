@@ -113,7 +113,12 @@ applies when the stages run directly.
   is the same forecast after replacing each stockout day's sales in its 28-day window with the median of that
   weekday's non-stockout days (the public `stockout` column); a weekday with none keeps its observed sales. AutoETS has weekly seasonality.
   Global LightGBM refits weekly on observed lags of 7, 14 and 21 days and known Mexican calendar and event flags.
-  No quantile uses its own earlier predictions as model inputs.
+  No quantile uses its own earlier predictions as model inputs. Three more contenders, `lightgbm-uncensored`,
+  `lightgbm-km` and `lightgbm-poisson`, are the same model trained on, and reading its lags from, sales whose stockout
+  days are raised to an estimate of the demand (`bench/censoring.py`: the median of the non-stockout days of nine
+  centred weeks, a Kaplan-Meier estimate that keeps the stockouts as censored sales, and a censored Poisson). They
+  are scored on their own run (`results/uncensored.json`, below), not in the table of the contenders that decide the
+  winner.
   TimesFM's p95 extrapolates its p80–p90 slope, since p95 is not a native output.
 - Weekly metrics compare against true demand: MASE and mean scaled pinball loss use each series' mean absolute lag-seven
   difference in observed history; zero scales are reported via the scaled target count and excluded from scaled metrics.
@@ -191,6 +196,49 @@ Decision: timesfm-2.5. Its paired 95% interval of the cost difference excludes z
 
 <!-- bench:end -->
 
+### Sales with the stockout days raised to estimated demand (decision 008)
+
+`make bench-uncensored` forecasts the same cohort and cutoffs with plain `lightgbm` and with the three
+`lightgbm-*` contenders that train on, and read their lags from, sales whose stockout days are raised to an
+estimate of the demand (`bench/censoring.py`), and writes `results/uncensored.json`. The pairs below use the same
+2,000 store draws as the table above; a contender beats another when the interval of the difference excludes zero.
+
+<!-- uncensored:start -->
+
+Full comparison window: 1,000 series across 94 stores; 26 weekly cut(s) and 176 replay day(s).
+
+| Contender | Lost margin (MXN) | Waste (MXN) | Holding (MXN) | Total (MXN) | 95% interval (MXN) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| lightgbm | 494,614.22 | 87,303.35 | 38,897.16 | 620,814.73 | 501,070.02 – 755,848.19 |
+| lightgbm-km | 489,759.87 | 99,930.60 | 38,678.38 | 628,368.85 | 507,837.82 – 763,662.54 |
+| lightgbm-poisson | 488,838.94 | 99,398.03 | 38,875.03 | 627,112.00 | 506,575.63 – 762,371.85 |
+| lightgbm-uncensored | 493,103.58 | 91,362.69 | 38,646.09 | 623,112.36 | 503,214.74 – 757,594.67 |
+| manager-last-week | 783,286.10 | 102,224.72 | 24,277.11 | 909,787.93 | 768,551.23 – 1,068,334.01 |
+| seasonal-naive | 504,756.24 | 196,197.58 | 37,129.16 | 738,082.98 | 607,045.30 – 885,226.77 |
+| perfect-demand | 436,644.20 | 25,319.57 | 23,761.38 | 485,725.15 | 376,241.41 – 611,592.51 |
+
+Paired differences on the same store draws; a pair is separated when the interval excludes zero.
+
+| Cheaper | Than | Saving (MXN) | 95% paired interval (MXN) | Stores cheaper | Separated |
+| --- | --- | ---: | ---: | ---: | :---: |
+| lightgbm | lightgbm-uncensored | 2,297.63 | -868.89 – 5,541.17 | 43 of 94 | no |
+| lightgbm | lightgbm-poisson | 6,297.27 | 2,854.52 – 9,603.29 | 57 of 94 | yes |
+| lightgbm | lightgbm-km | 7,554.12 | 4,457.75 – 11,079.36 | 48 of 94 | yes |
+| lightgbm | seasonal-naive | 117,268.25 | 91,943.10 – 144,575.78 | 86 of 94 | yes |
+| lightgbm | manager-last-week | 288,973.20 | 258,625.92 – 322,143.84 | 94 of 94 | yes |
+| lightgbm-uncensored | lightgbm-poisson | 3,999.64 | 586.95 – 7,661.15 | 62 of 94 | yes |
+| lightgbm-uncensored | lightgbm-km | 5,256.49 | 2,477.02 – 8,465.26 | 63 of 94 | yes |
+| lightgbm-uncensored | seasonal-naive | 114,970.62 | 90,515.53 – 142,039.62 | 86 of 94 | yes |
+| lightgbm-uncensored | manager-last-week | 286,675.57 | 257,261.77 – 319,393.42 | 94 of 94 | yes |
+| lightgbm-poisson | lightgbm-km | 1,256.85 | -1,286.89 – 4,070.33 | 33 of 94 | no |
+| lightgbm-poisson | seasonal-naive | 110,970.98 | 86,615.37 – 137,425.67 | 86 of 94 | yes |
+| lightgbm-poisson | manager-last-week | 282,675.93 | 252,789.49 – 315,183.26 | 94 of 94 | yes |
+| lightgbm-km | seasonal-naive | 109,714.13 | 85,851.72 – 135,638.55 | 84 of 94 | yes |
+| lightgbm-km | manager-last-week | 281,419.08 | 251,721.03 – 313,977.69 | 94 of 94 | yes |
+| seasonal-naive | manager-last-week | 171,704.95 | 140,792.53 – 202,852.87 | 81 of 94 | yes |
+
+<!-- uncensored:end -->
+
 ## New stores, recovered effects and where the error clusters
 
 `make new-stores`, `make recovery`, `make spatial` and `make web` write `results/new_stores.json`,
@@ -261,7 +309,7 @@ brings, plus a minimum display of one piece, less shelf stock and units on the w
 capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
 days, p10/p50/p90 of the forecast, service demand, target, need, uncapped cases, both caps, which cap bound), and the
 page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The replay forecast
-is the benchmark's LightGBM (refit weekly on a year of the chain's history; the latest live day uses the live run's champion) because it beats seasonal-naive by a paired
+is the chain's LightGBM, trained on a year of the chain's history with the stockout days raised to estimated demand (refit weekly, decision 008; the latest live day uses the live run's champion) because it beats seasonal-naive by a paired
 95% interval that excludes zero and, unlike AutoETS, finishes the 91 replay days in minutes on a CPU without keys; the
 exported files only need daily quantiles, so another forecaster can replace it. The command line and MCP forecast one
 store's own CSV with AutoETS (decision 006). The shelf figure and the units on the way come from the
@@ -305,8 +353,8 @@ does so as a pilot with a control group (decision 007).
 
 **Two worlds, one set of customers.** Demand depends only on the seed and the day, never on stock, so the chain runs
 twice with the same customers: in one world every store orders by the manager's rule, in the other every store
-orders what the engine suggests (LightGBM, refit weekly, decision 006; the series that did not sell on each of the
-last 21 days keep the rule). `demand_planner.pilot.assign_arms` puts 50 stores in the pilot and 50 in the control with
+orders what the engine suggests (LightGBM trained on sales with the stockout days raised to estimated demand, refit
+weekly, decisions 006 and 008; the series that did not sell on each of the last 21 days keep the rule). `demand_planner.pilot.assign_arms` puts 50 stores in the pilot and 50 in the control with
 a fixed seed, stratified by alcaldía and by size (above or below the median daily units of the 13 weeks before
 2026-12-01), dealt so every stratum splits within one store. A pilot store is read from the engine's world and a
 control store from the manager's, which is what a real pilot would observe.
@@ -315,7 +363,7 @@ control store from the manager's, which is what a real pilot would observe.
 
 | Field | Meaning |
 | --- | --- |
-| `wape_sales`, `wape_demand`, `bias_demand`, `coverage_80` | LightGBM's forecast of the day before against units sold, against true demand (which the forecaster never sees), its signed error, and the share of series inside the 10th to 90th percentile; read on the observed world |
+| `wape_sales`, `wape_demand`, `bias_demand`, `coverage_80` | The forecast of the day before from `lightgbm-poisson`, the chain's LightGBM, against units sold, against true demand (which the forecaster never sees), its signed error, and the share of series inside the 10th to 90th percentile; read on the observed world |
 | `arms.pilot`, `arms.control` | Pesos of margin lost to stockouts, waste at cost and holding (25% a year on end-of-day stock), summed over the arm's stores |
 | `twin.manager`, `twin.engine` | The same pesos for all 100 stores in each world |
 | `champion` | The forecaster the page suggests with that evening |
@@ -328,12 +376,13 @@ two worlds, with the stores it helped), `pilot.before` (the daily cost per store
 change), and `grades` (every graded forecaster's loss per store per day).
 
 **Grading and the champion.** Each night every keyless forecaster of the benchmark (seasonal-naive, the stockout-aware
-one, manager-last-week, AutoETS, LightGBM) forecasts the next day for the series the chain has data for; the day
+one, manager-last-week, AutoETS, LightGBM, and LightGBM trained on uncensored sales) forecasts the next day for the series the chain has data for; the day
 after, each forecast is scored in pesos (the quantile loss times the unit margin, summed per store). The champion
-starts as LightGBM and changes only when a challenger's loss is lower with a paired 95% interval over the same
+starts as the chain's uncensored LightGBM and changes only when a challenger's loss is lower with a paired 95% interval over the same
 stores that excludes zero, and only after seven graded days. The champion makes tonight's suggestion on the page
-(`results/live_orders.json`, one order per store); the pilot stores keep ordering with LightGBM so the treatment does
-not change during the experiment. AutoETS takes minutes a day, so its grades of earlier nights are read back from
+(`results/live_orders.json`, one order per store); the pilot stores keep ordering with the uncensored LightGBM so the treatment does
+not change during the experiment (decision 008 recomputed every live day since 2026-12-01 with it, so the arms were
+treated the same each day). AutoETS takes minutes a day, so its grades of earlier nights are read back from
 `results/live.json`; delete the `grades` key or pass `--fresh` to recompute them.
 
 A day's randomness depends only on the seed and the day number, so replaying all live days gives the same result as

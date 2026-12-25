@@ -5,9 +5,9 @@ from pathlib import Path
 
 from .evaluate import evaluate
 from .forecast import BIGQUERY, forecast
-from .models import CORE, FOUNDATION
+from .models import CORE, FOUNDATION, UNCENSORED
 from .panel import SAMPLE
-from .reporting import render, track
+from .reporting import SECTIONS, render, track
 from .sandbox import Unavailable, bigquery, connect
 from .whatif import whatif
 
@@ -18,7 +18,7 @@ def main() -> None:
     predict = commands.add_parser("forecast", help="fit and forecast from observed sales only")
     predict.add_argument("--public", type=Path, default=Path("data/generated"))
     predict.add_argument("--output", required=True, type=Path)
-    predict.add_argument("--models", nargs="+", choices=(*CORE, *FOUNDATION), default=[*CORE, *FOUNDATION])
+    predict.add_argument("--models", nargs="+", choices=(*CORE, *FOUNDATION, *UNCENSORED), default=[*CORE, *FOUNDATION])
     predict.add_argument("--chronos", type=Path)
     predict.add_argument("--timesfm", type=Path)
     predict.add_argument("--weeks", type=int)
@@ -51,6 +51,7 @@ def main() -> None:
     markdown = commands.add_parser("render", help="generate the README table from the current leaderboard")
     markdown.add_argument("--leaderboard", type=Path, default=Path("results/leaderboard.json"))
     markdown.add_argument("--readme", type=Path)
+    markdown.add_argument("--section", choices=SECTIONS, default="bench")
     args = parser.parse_args()
     if args.command == "forecast":
         if args.size < 1 or args.size > SAMPLE or (args.weeks is not None and args.weeks < 1):
@@ -87,7 +88,7 @@ def main() -> None:
         record = whatif(args.public, args.truth, args.forecasts, args.output, args.leaderboard, args.forecaster)
         print(f"Wrote {args.output}: {len(record['scenarios']) - 1} what-ifs on {len(record['results'])} forecasts.")
     else:
-        render(args.leaderboard, args.readme)
+        render(args.leaderboard, args.readme, args.section)
 
 
 if __name__ == "__main__":

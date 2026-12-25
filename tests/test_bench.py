@@ -164,6 +164,19 @@ def test_stockout_aware_contender_differs_from_the_plain_one_only_on_series_with
     assert (aware["q50"] != plain["q50"]).any()
 
 
+def test_uncensored_lightgbm_forecasts_more_than_the_plain_one_where_stockouts_cut_sales(chain, tmp_path):
+    """Decision 008: trained on sales with stockout days raised, LightGBM no longer learns the shelf as demand."""
+    public = chain / "generated"
+    options = {"weeks": 2, "cohort_only": True, "size": 64}
+    models = ("lightgbm", "lightgbm-uncensored", "lightgbm-poisson")
+    forecast(public, tmp_path / "out", models, {}, **options)
+    cutoff = sorted(pd.read_csv(public / "cuts.csv")["cutoff"].unique())[-1]
+    plain, median, poisson = (
+        pd.read_parquet(tmp_path / "out" / name / f"{cutoff}.parquet")["q50"].to_numpy() for name in models
+    )
+    assert median.mean() > plain.mean() and poisson.mean() > plain.mean()
+
+
 def test_bigquery_upload_is_the_cohorts_observed_sales_in_origin_windows(chain):
     """The sandbox receives the cohort's observed sales from the first origin's window through the last cutoff."""
     public = chain / "generated"
