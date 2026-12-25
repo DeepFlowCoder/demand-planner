@@ -125,7 +125,9 @@ El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdade
 <!-- /case:modelos -->
 
 El banco de pruebas decide con diferencias pareadas, tienda por tienda; ver
-[la decisión](docs/decisions/006-comparaciones-pareadas.md). La herramienta usa LightGBM en la cadena (corrida
+[la decisión](docs/decisions/006-comparaciones-pareadas.md). La herramienta usa LightGBM en la cadena, entrenado con las ventas en las que los días con faltante se sustituyen por una
+estimación de la demanda que el anaquel cortó ([decisión 008](docs/decisions/008-demanda-censurada.md); la tabla de arriba califica
+el LightGBM sin corregir de la decisión 006) (corrida
 nocturna, repetición de la página del gerente y niveles de servicio; el último día en vivo usa el campeón de la
 noche, que muestra la vista Piloto) y AutoETS con los CSV de una sola tienda, porque son los más
 baratos que ganan con claridad al mismo día de la semana pasada, corren sin llaves en un CPU y caben en la corrida
@@ -219,7 +221,7 @@ un pronóstico de ventas.
 - El censo y los competidores son de una sola edición (Censo 2020, DENUE) y no cambian en el tiempo de la simulación.
 - Solo las variables de la zona con correlación alta en la tabla «Contra la verdad» se recuperan; para las demás los
   modelos no distinguen el efecto del ruido, y en las tiendas nuevas se debe leer el intervalo antes de afirmar una mejora.
-- El pronóstico de la herramienta (LightGBM o el campeón de la noche en la cadena, AutoETS con un CSV de una tienda)
+- El pronóstico de la herramienta (LightGBM entrenado con ventas sin censura o el campeón de la noche en la cadena, AutoETS con un CSV de una tienda)
   solo conoce las ventas y el calendario; cuando falta historia o hay promociones no hay nada más que lo corrija.
 - El pedido se envía a un proveedor fuera de la herramienta.
 

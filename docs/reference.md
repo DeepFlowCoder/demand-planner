@@ -113,7 +113,12 @@ applies when the stages run directly.
   is the same forecast after replacing each stockout day's sales in its 28-day window with the median of that
   weekday's non-stockout days (the public `stockout` column); a weekday with none keeps its observed sales. AutoETS has weekly seasonality.
   Global LightGBM refits weekly on observed lags of 7, 14 and 21 days and known Mexican calendar and event flags.
-  No quantile uses its own earlier predictions as model inputs.
+  No quantile uses its own earlier predictions as model inputs. Three more contenders, `lightgbm-uncensored`,
+  `lightgbm-km` and `lightgbm-poisson`, are the same model trained on, and reading its lags from, sales whose stockout
+  days are raised to an estimate of the demand (`bench/censoring.py`: the median of the non-stockout days of nine
+  centred weeks, a Kaplan-Meier estimate that keeps the stockouts as censored sales, and a censored Poisson). They
+  are scored on their own run (`results/uncensored.json`, below), not in the table of the contenders that decide the
+  winner.
   TimesFM's p95 extrapolates its p80–p90 slope, since p95 is not a native output.
 - Weekly metrics compare against true demand: MASE and mean scaled pinball loss use each series' mean absolute lag-seven
   difference in observed history; zero scales are reported via the scaled target count and excluded from scaled metrics.
@@ -191,6 +196,19 @@ Decision: timesfm-2.5. Its paired 95% interval of the cost difference excludes z
 
 <!-- bench:end -->
 
+### Sales with the stockout days raised to estimated demand (decision 008)
+
+`make bench-uncensored` forecasts the same cohort and cutoffs with plain `lightgbm` and with the three
+`lightgbm-*` contenders that train on, and read their lags from, sales whose stockout days are raised to an
+estimate of the demand (`bench/censoring.py`), and writes `results/uncensored.json`. The pairs below use the same
+2,000 store draws as the table above; a contender beats another when the interval of the difference excludes zero.
+
+<!-- uncensored:start -->
+
+Not run yet.
+
+<!-- uncensored:end -->
+
 ## New stores, recovered effects and where the error clusters
 
 `make new-stores`, `make recovery`, `make spatial` and `make web` write `results/new_stores.json`,
@@ -261,7 +279,7 @@ brings, plus a minimum display of one piece, less shelf stock and units on the w
 capped by shelf capacity and by what sells before the product expires. Every number is kept in the line (protected
 days, p10/p50/p90 of the forecast, service demand, target, need, uncapped cases, both caps, which cap bound), and the
 page shows them in the line's "?" breakdown. A supplier that does not deliver tomorrow gets no order that day. The replay forecast
-is the benchmark's LightGBM (refit weekly on a year of the chain's history; the latest live day uses the live run's champion) because it beats seasonal-naive by a paired
+is the chain's LightGBM, trained on a year of the chain's history with the stockout days raised to estimated demand (refit weekly, decision 008; the latest live day uses the live run's champion) because it beats seasonal-naive by a paired
 95% interval that excludes zero and, unlike AutoETS, finishes the 91 replay days in minutes on a CPU without keys; the
 exported files only need daily quantiles, so another forecaster can replace it. The command line and MCP forecast one
 store's own CSV with AutoETS (decision 006). The shelf figure and the units on the way come from the
@@ -305,8 +323,8 @@ does so as a pilot with a control group (decision 007).
 
 **Two worlds, one set of customers.** Demand depends only on the seed and the day, never on stock, so the chain runs
 twice with the same customers: in one world every store orders by the manager's rule, in the other every store
-orders what the engine suggests (LightGBM, refit weekly, decision 006; the series that did not sell on each of the
-last 21 days keep the rule). `demand_planner.pilot.assign_arms` puts 50 stores in the pilot and 50 in the control with
+orders what the engine suggests (LightGBM trained on sales with the stockout days raised to estimated demand, refit
+weekly, decisions 006 and 008; the series that did not sell on each of the last 21 days keep the rule). `demand_planner.pilot.assign_arms` puts 50 stores in the pilot and 50 in the control with
 a fixed seed, stratified by alcaldía and by size (above or below the median daily units of the 13 weeks before
 2026-12-01), dealt so every stratum splits within one store. A pilot store is read from the engine's world and a
 control store from the manager's, which is what a real pilot would observe.
@@ -328,12 +346,13 @@ two worlds, with the stores it helped), `pilot.before` (the daily cost per store
 change), and `grades` (every graded forecaster's loss per store per day).
 
 **Grading and the champion.** Each night every keyless forecaster of the benchmark (seasonal-naive, the stockout-aware
-one, manager-last-week, AutoETS, LightGBM) forecasts the next day for the series the chain has data for; the day
+one, manager-last-week, AutoETS, LightGBM, and LightGBM trained on uncensored sales) forecasts the next day for the series the chain has data for; the day
 after, each forecast is scored in pesos (the quantile loss times the unit margin, summed per store). The champion
-starts as LightGBM and changes only when a challenger's loss is lower with a paired 95% interval over the same
+starts as the chain's uncensored LightGBM and changes only when a challenger's loss is lower with a paired 95% interval over the same
 stores that excludes zero, and only after seven graded days. The champion makes tonight's suggestion on the page
-(`results/live_orders.json`, one order per store); the pilot stores keep ordering with LightGBM so the treatment does
-not change during the experiment. AutoETS takes minutes a day, so its grades of earlier nights are read back from
+(`results/live_orders.json`, one order per store); the pilot stores keep ordering with the uncensored LightGBM so the treatment does
+not change during the experiment (decision 008 recomputed every live day since 2026-12-01 with it, so the arms were
+treated the same each day). AutoETS takes minutes a day, so its grades of earlier nights are read back from
 `results/live.json`; delete the `grades` key or pass `--fresh` to recompute them.
 
 A day's randomness depends only on the seed and the day number, so replaying all live days gives the same result as

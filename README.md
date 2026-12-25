@@ -128,7 +128,9 @@ The p10-to-p90 range the manager sees should contain 80% of the true sales; acro
 <!-- /case:modelos -->
 
 The benchmark decides with paired differences, store by store; see [the decision](docs/decisions/006-comparaciones-pareadas.md)
-(in Spanish). The tool uses LightGBM in the chain (the nightly run, the replay of the manager page and the service
+(in Spanish). The tool uses LightGBM in the chain, trained on sales with the stockout days raised to an estimate of the demand the
+shelf cut off ([decision 008](docs/decisions/008-demanda-censurada.md), in Spanish; the table above scores the plain
+LightGBM of decision 006) (the nightly run, the replay of the manager page and the service
 levels; the last live day uses the night's champion, which the Piloto view shows) and AutoETS with single-store CSV
 files, because they are the cheapest that clearly beat last week's amount for the same weekday, run without keys on one
 CPU, and fit in the nightly run and on the page. The detail of each model is in [`docs/reference.md`](docs/reference.md).
@@ -219,7 +221,7 @@ site. Seven of the ten sites on the list are in Gustavo A. Madero: that is where
 - The census and competitors come from a single edition (Census 2020, DENUE) and do not change over the simulation.
 - Only the area variables with a high correlation in the table "Against the truth" are recovered; for the others the
   models cannot tell the effect from noise, and for new stores the interval must be read before claiming an improvement.
-- The tool's forecast (LightGBM, or the night's champion in the chain, and AutoETS with a single-store CSV) only knows
+- The tool's forecast (LightGBM trained on uncensored sales, or the night's champion in the chain, and AutoETS with a single-store CSV) only knows
   sales and the calendar; when history is missing or there are promotions, nothing else corrects it.
 - The order is sent to a supplier outside the tool.
 
