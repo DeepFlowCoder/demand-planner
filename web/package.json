@@ -14,14 +14,14 @@
     "test:e2e:firebase": "npm run build:emulator && firebase emulators:exec --only auth,firestore --project demo-demand-planner 'E2E_TARGET=firebase playwright test --project firebase'"
   },
   "dependencies": {
-    "firebase": "13.4.0",
+    "firebase": "13.5.1",
     "jspdf": "4.2.1",
     "maplibre-gl": "6.21.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
     "@playwright/test": "1.65.2",
-    "firebase-tools": "15.38.1",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "firebase-tools": "15.40.0"
   }
 }
