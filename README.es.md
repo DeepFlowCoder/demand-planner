@@ -126,7 +126,7 @@ El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdade
 
 El banco de pruebas decide con diferencias pareadas, tienda por tienda; ver
 [la decisión](docs/decisions/006-comparaciones-pareadas.md). La herramienta usa LightGBM en la cadena, entrenado con las ventas en las que los días con faltante se sustituyen por una
-estimación de la demanda que el anaquel cortó ([decisión 008](docs/decisions/008-demanda-censurada.md); la tabla de arriba califica
+estimación de la demanda que el anaquel cortó ([decisión 008](docs/decisions/008-demanda-censurada.md); la tabla de pronósticos de arriba y la del anaquel califican
 el LightGBM sin corregir de la decisión 006) (corrida
 nocturna, repetición de la página del gerente y niveles de servicio; el último día en vivo usa el campeón de la
 noche, que muestra la vista Piloto) y AutoETS con los CSV de una sola tienda, porque son los más

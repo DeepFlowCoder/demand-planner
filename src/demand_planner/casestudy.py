@@ -86,7 +86,7 @@ def costs(lang: str) -> str:
     if lang == "en":
         names = {
             MANAGER: "The manager orders last week's amounts",
-            TOOL: "Tool's forecast (LightGBM, quantiles)",
+            TOOL: "Tool's forecast (LightGBM before decision 008, quantiles)",
         }
         lines = [
             f"Day-by-day replay of {days} days on a sample of {series:,} series (product by store) from {stores} "
@@ -114,7 +114,7 @@ def costs(lang: str) -> str:
     else:
         names = {
             MANAGER: "El gerente pide lo de la semana pasada",
-            TOOL: "Pronóstico de la herramienta (LightGBM, cuantiles)",
+            TOOL: "Pronóstico de la herramienta (LightGBM antes de la decisión 008, cuantiles)",
         }
         lines = [
             f"Repetición día por día de {days} días en una muestra de {series:,} series "
@@ -176,15 +176,15 @@ def whatifs(lang: str) -> str:
             "extra-delivery-day": "One extra delivery day for each supplier that does not deliver daily",
             "capacity-x1.5": "Shelf times 1.5 (reference)",
         }
-        names = {"perfect-demand": "With perfect demand", TOOL: "With the tool's forecast (LightGBM)"}
-        short = {"perfect-demand": "perfect demand", TOOL: "the tool's forecast (LightGBM)"}
+        names = {"perfect-demand": "With perfect demand", TOOL: "With the tool's forecast (LightGBM before decision 008)"}
+        short = {"perfect-demand": "perfect demand", TOOL: "the tool's forecast (LightGBM before decision 008)"}
     else:
         labels = {
             "reallocate-shelf": "Repartir el mismo espacio de cada tienda por margen y demanda",
             "extra-delivery-day": "Un día de entrega más por proveedor que no entrega a diario",
             "capacity-x1.5": "Anaquel por 1.5 (referencia)",
         }
-        names = {"perfect-demand": "Con demanda perfecta", TOOL: "Con el pronóstico de la herramienta (LightGBM)"}
+        names = {"perfect-demand": "Con demanda perfecta", TOOL: "Con el pronóstico de la herramienta (LightGBM antes de la decisión 008)"}
         short = {"perfect-demand": "demanda perfecta", TOOL: "el pronóstico de la herramienta (lightgbm)"}
     if lang == "en":
         intro = (

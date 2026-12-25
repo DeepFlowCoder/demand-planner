@@ -64,9 +64,11 @@ def test_only_the_poisson_estimate_reads_demand_above_a_shelf_that_never_changed
     # Demand of 10 a day against a shelf that always holds 9: the days that sold 9 are the days that stocked out or
     # sold exactly 9, so no sale in any window is above 9. The two estimators that read the sales alone stay at 9.
     rng = np.random.default_rng(20261224)
-    demand = rng.poisson(10, (500, 63)).astype(float)
+    demand = rng.poisson(10, (500, 224)).astype(float)
     sold = np.minimum(demand, 9)
     out = demand > 9
-    raised = {m: censoring.uncensor(sold, out, m)[out].mean() for m in censoring.METHODS}
+    raised = {m: censoring.uncensor(sold, out, m, weeks=31)[out].mean() for m in censoring.METHODS}
     assert raised["median"] == raised["km"] == 9.0
-    assert 11.5 < raised["poisson"] < 13.5  # a Poisson of 10 averages 11.9 on the days it reaches 10 or more
+    # A stockout day means demand above 9. A Poisson of 10 averages 10 P(D >= 9) / P(D >= 10) = 12.31 there; the
+    # 31-week window leaves the fitted mean close enough to 10 (a 9-week window overshoots, 12.9, from few days).
+    assert 12.2 < raised["poisson"] < 12.6

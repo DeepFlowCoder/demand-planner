@@ -363,7 +363,7 @@ control store from the manager's, which is what a real pilot would observe.
 
 | Field | Meaning |
 | --- | --- |
-| `wape_sales`, `wape_demand`, `bias_demand`, `coverage_80` | LightGBM's forecast of the day before against units sold, against true demand (which the forecaster never sees), its signed error, and the share of series inside the 10th to 90th percentile; read on the observed world |
+| `wape_sales`, `wape_demand`, `bias_demand`, `coverage_80` | The forecast of the day before from `lightgbm-poisson`, the chain's LightGBM, against units sold, against true demand (which the forecaster never sees), its signed error, and the share of series inside the 10th to 90th percentile; read on the observed world |
 | `arms.pilot`, `arms.control` | Pesos of margin lost to stockouts, waste at cost and holding (25% a year on end-of-day stock), summed over the arm's stores |
 | `twin.manager`, `twin.engine` | The same pesos for all 100 stores in each world |
 | `champion` | The forecaster the page suggests with that evening |

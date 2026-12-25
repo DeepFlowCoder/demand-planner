@@ -129,7 +129,7 @@ The p10-to-p90 range the manager sees should contain 80% of the true sales; acro
 
 The benchmark decides with paired differences, store by store; see [the decision](docs/decisions/006-comparaciones-pareadas.md)
 (in Spanish). The tool uses LightGBM in the chain, trained on sales with the stockout days raised to an estimate of the demand the
-shelf cut off ([decision 008](docs/decisions/008-demanda-censurada.md), in Spanish; the table above scores the plain
+shelf cut off ([decision 008](docs/decisions/008-demanda-censurada.md), in Spanish; the forecasts table above and the shelf table score the plain
 LightGBM of decision 006) (the nightly run, the replay of the manager page and the service
 levels; the last live day uses the night's champion, which the Piloto view shows) and AutoETS with single-store CSV
 files, because they are the cheapest that clearly beat last week's amount for the same weekday, run without keys on one

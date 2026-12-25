@@ -1,16 +1,16 @@
 """Demand behind stockout days: a day that stocked out shows what the shelf held, not what customers wanted.
 
-Both estimators read each weekday on its own along a window of WEEKS same-weekday days centred on the day (a
+All three estimators read each weekday on its own along a window of WEEKS same-weekday days centred on the day (a
 window at either end of the series keeps the days it has) and only ever raise a stockout day's sales, never lower
 them. They differ in what a stockout day is raised to:
 
 - `median`: the median of the window's non-stockout days. The days that did not stock out are the ones where
   demand fell under the shelf, so the median is biased low, and the more days stock out the lower it falls.
-- `km`: the median, among demands at least as large as the day's own sales, of the Kaplan-Meier estimate of the
+- `km`: the median, among demands larger than the day's own sales, of the Kaplan-Meier estimate of the
   window's demand with each stockout day a right-censored sale. It keeps the demand the shelf cut off in the tail.
   Probability the estimate leaves beyond the window's largest sale is put at that sale, so it cannot read demand
   above every sale the window saw.
-- `poisson`: the expected demand of the day given that it reached its sales, with the window's daily demand a Poisson
+- `poisson`: the expected demand of the day given that it exceeded its sales, with the window's daily demand a Poisson
   whose mean is fitted by expectation-maximisation to the window's days, each stockout day a right-censored sale.
   It reads above the largest sale, where the other two cannot, and needs the day to be Poisson-like.
 """
@@ -63,7 +63,7 @@ def _km_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
     mass = np.concatenate([np.ones((len(v), 1)), survival[:, :-1]], axis=1) - survival
     last = np.maximum(ok.sum(axis=1) - 1, 0)
     mass[np.arange(len(v)), last] += survival[:, -1]
-    mass = np.where(ok & (v >= own[:, None]), mass, 0.0)
+    mass = np.where(ok & (v > own[:, None]), mass, 0.0)
     cumulative = np.cumsum(mass, axis=1)
     total = cumulative[:, -1]
     first = (cumulative >= 0.5 * total[:, None]).argmax(axis=1)
@@ -72,7 +72,7 @@ def _km_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
 
 
 def _poisson_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
-    """E[demand | demand >= sales] under a Poisson fitted to each censored day's window by EM; NaN without a sale."""
+    """E[demand | demand > sales] under a Poisson fitted to each censored day's window by EM; NaN without a sale."""
     from scipy.special import pdtrc
 
     sales = _windows(day, weeks)
@@ -92,7 +92,8 @@ def _poisson_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
         return np.where(k > 0, pdtrc(np.maximum(k - 1, 0), mean), 1.0)
 
     def expected(low: np.ndarray, mean: np.ndarray) -> np.ndarray:
-        # k P(k) = mean P(k - 1), so E[D | D >= s] = mean P(D >= s - 1) / P(D >= s); never below s.
+        # k P(k) = mean P(k - 1), so E[D | D >= s] = mean P(D >= s - 1) / P(D >= s); never below s. A stockout day
+        # means demand beyond the sales, so callers pass sales + 1.
         with np.errstate(divide="ignore", invalid="ignore"):
             value = mean * tail(low - 1, mean) / tail(low, mean)
         return np.where(np.isfinite(value), np.maximum(value, low), low)
@@ -100,9 +101,9 @@ def _poisson_fill(day: np.ndarray, flag: np.ndarray, weeks: int) -> np.ndarray:
     mean = np.maximum(known.sum(axis=1) / np.maximum(count, 1), 0.1)
     cap = 3 * np.maximum(known.max(axis=1), 1)  # a window that only ever stocked out has no upper bound on demand
     for _ in range(EM_STEPS):
-        filled = np.where(cens & finite, expected(known, mean[:, None]), known)
+        filled = np.where(cens & finite, expected(known + 1, mean[:, None]), known)
         mean = np.minimum(np.maximum((filled * finite).sum(axis=1) / np.maximum(count, 1), 0.1), cap)
-    out[rows, cols] = np.where(count > 0, expected(own, mean), np.nan)
+    out[rows, cols] = np.where(count > 0, expected(own + 1, mean), np.nan)
     return out
 
 
