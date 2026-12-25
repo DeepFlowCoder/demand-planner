@@ -19,8 +19,10 @@ on:
 permissions:
   contents: read
 
+# GitHub keeps one waiting run per group and cancels the older one, so a pull request build sharing the deploy group
+# could cancel a main deploy waiting behind another run. Each pull request waits only on its own builds.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
