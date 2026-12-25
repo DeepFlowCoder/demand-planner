@@ -92,7 +92,7 @@ def test_policy_orders_arrive_the_next_morning(live_chain):
         return grid
 
     first, _ = advance_day(chain, policy=policy)
-    # Intent (DEP-25): the engine reads the day's public stockout flags, the same ones the history publishes.
+    # Intent (decision 008): the engine reads the day's public stockout flags, the same ones the history publishes.
     assert (seen["stockout"].ravel() == first["stockout"].to_numpy()).all() and seen["stockout"].any()
     second, _ = advance_day(chain)
     assert second["received_units"].to_numpy().reshape(len(chain.stores), -1)[0, pan] == 7 * case

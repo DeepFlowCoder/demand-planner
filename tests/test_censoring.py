@@ -1,4 +1,4 @@
-"""Intent (DEP-25, decision 008): the chain's LightGBM must not learn the shelf's limit as if it were demand."""
+"""Intent (decision 008): the chain's LightGBM must not learn the shelf's limit as if it were demand."""
 
 import numpy as np
 import pytest

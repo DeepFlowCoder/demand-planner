@@ -1,4 +1,4 @@
-"""Intent (DEP-25, decision 008): bread stockouts in the tool's world must not climb week after week.
+"""Intent (decision 008): bread stockouts in the tool's world must not climb week after week.
 
 The tool's world is a twin of the chain: the same customers every day, every store ordering what the engine
 suggests. A forecaster that learns the shelf's limit as if it were demand under-orders, stocks out more, and learns
