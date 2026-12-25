@@ -28,6 +28,14 @@ CSV_COLUMNS = {
 }
 
 
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def neutralize(out: pd.DataFrame) -> pd.DataFrame:
+    """A spreadsheet runs a text cell starting with = + - @ tab or return as a formula; an apostrophe makes it text."""
+    return out.map(lambda v: f"'{v}" if isinstance(v, str) and v.startswith(FORMULA_START) else v)
+
+
 def table(result: Suggestion, *, everything: bool) -> str:
     lines = result.lines if everything else result.lines[result.lines["units"] > 0]
     head = (
@@ -56,7 +64,7 @@ def order(args: argparse.Namespace) -> int:
     result = suggest(args.ventas, args.inventario, args.fecha)
     if args.salida:
         out = result.lines.rename(columns=CSV_COLUMNS)[list(CSV_COLUMNS.values())]
-        out.to_csv(args.salida, index=False)
+        neutralize(out).to_csv(args.salida, index=False)
     print(table(result, everything=args.todo) + omitted_note(result))
     if args.salida:
         print(f"Archivo: {args.salida}")

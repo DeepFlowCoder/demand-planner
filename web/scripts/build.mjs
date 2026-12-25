@@ -1,8 +1,9 @@
 // Bundles the site into dist/. DATA_DIR (default web/data) holds the files make tool-data writes.
 import { build } from "esbuild";
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { securityTags } from "./csp.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = process.env.DIST_DIR || join(root, "dist");
@@ -22,7 +23,7 @@ await build({
   target: "es2022",
   define: { "process.env.NODE_ENV": '"production"' },
 });
-for (const file of ["index.html", "style.css"]) cpSync(join(root, "src", file), join(dist, file));
+cpSync(join(root, "src/style.css"), join(dist, "style.css"));
 for (const file of ["maplibre-gl.css", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"]) {
   cpSync(join(root, "node_modules/maplibre-gl/dist", file), join(dist, file)); // the map's worker cannot live in a bundle
 }
@@ -41,4 +42,7 @@ if (process.env.FIREBASE_EMULATOR) {
   config.firebase = JSON.parse(process.env.FIREBASE_WEB_CONFIG);
 }
 writeFileSync(join(dist, "config.json"), JSON.stringify(config));
+const page = readFileSync(join(root, "src/index.html"), "utf8");
+if (!page.includes("<!--security-->")) throw new Error("src/index.html lost its <!--security--> marker");
+writeFileSync(join(dist, "index.html"), page.replace("<!--security-->", securityTags(config)));
 console.log(`built ${dist} (${config.mode} mode)`);

@@ -11,6 +11,19 @@ const METRICS = {
   error: { label: "Error del pronóstico", unit: "pronóstico menos real, en proporción (negativo: se queda corto)", property: "error_area", colors: ["#2b6cb0", "#f1efe8", "#b3441c"], format: (v) => `${(v * 100).toFixed(0)} %`, diverging: true },
 };
 
+// Store names come from the data files, so the popup is built from text nodes, never parsed as HTML.
+export function popupContent(p) {
+  return h("div", {}, h("strong", {}, p.store_name), h("br"), p.alcaldia, h("br"), `Faltantes ${money(p.lost_mxn)}`, h("br"),
+    `Merma ${money(p.waste_mxn)}`, h("br"), `Error ${(p.error_area * 100).toFixed(0)} %`);
+}
+
+// Set through the style object: a style="" attribute would need style-src 'unsafe-inline'.
+function gradient(colors) {
+  const swatch = h("i");
+  swatch.style.background = `linear-gradient(90deg,${colors.join(",")})`;
+  return swatch;
+}
+
 function breaks(values, diverging) {
   const sorted = [...values].sort((a, b) => a - b);
   if (diverging) {
@@ -132,7 +145,7 @@ export async function renderRegion({ root, state, index, backend, stale }) {
       const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
       map.on("mousemove", "store-dots", (e) => {
         const p = e.features[0].properties;
-        popup.setLngLat(e.lngLat).setHTML(`<strong>${p.store_name}</strong><br>${p.alcaldia}<br>Faltantes ${money(p.lost_mxn)}<br>Merma ${money(p.waste_mxn)}<br>Error ${(p.error_area * 100).toFixed(0)} %`).addTo(map);
+        popup.setLngLat(e.lngLat).setDOMContent(popupContent(p)).addTo(map);
       });
       map.on("mouseleave", "store-dots", () => popup.remove());
     }
@@ -144,7 +157,7 @@ export async function renderRegion({ root, state, index, backend, stale }) {
       const b = breaks(values.length ? values : [0], metric.diverging);
       return h("div", { class: "legend", "data-layer": label },
         h("strong", {}, `${label}:`), h("span", {}, metric.format(b[0])),
-        h("i", { style: `background:linear-gradient(90deg,${metric.colors.join(",")})` }), h("span", {}, metric.format(b[2])));
+        gradient(metric.colors), h("span", {}, metric.format(b[2])));
     };
     legend.replaceChildren(scale("Tiendas (círculos)", pointValues), scale("Alcaldías (relleno)", polyValues),
       h("div", { class: "hint" }, metric.unit));

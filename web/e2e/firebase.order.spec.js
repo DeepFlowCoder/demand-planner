@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DAY, STORE, firstLine, openOrder } from "./helpers.js";
+import { DAY, STORE, deleteSavedOrders, firstLine, openOrder, visitEveryView, watchPolicy } from "./helpers.js";
 
 const FIRESTORE = "http://127.0.0.1:8080/v1/projects/demo-demand-planner/databases/(default)/documents";
 
@@ -49,4 +49,27 @@ test("each visitor gets an anonymous session and their edited order is stored un
   await first.getByRole("button", { name: "Vista regional" }).click();
   await expect(first.locator("#helped")).toContainText("De 1 cambio(s)");
   expect(new Set((await storedOrders()).map((d) => d.name.split("/")[6])).size).toBe(1);
+});
+
+test("deleting the saved orders removes the user's documents from Firestore and the emulator policy raises no violations", async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ baseURL })).newPage();
+  const problems = watchPolicy(page);
+  await openOrder(page);
+  await expect(page.locator("#privacy-note")).toContainText("Firestore");
+  const policy = await page.locator("meta[http-equiv='Content-Security-Policy']").getAttribute("content");
+  expect(policy).toContain("connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8080");
+  const before = (await storedOrders()).length;
+  const row = firstLine(page);
+  const current = Number(await row.locator("input.cases").inputValue());
+  await row.locator("input.cases").fill(String(current + 1));
+  await row.locator("select").selectOption("Pedido urgente");
+  await page.locator("#save").click();
+  await expect(page.locator("#status")).toContainText("Pedido guardado");
+  expect(await storedOrders()).toHaveLength(before + 1);
+
+  await deleteSavedOrders(page);
+  expect(await storedOrders()).toHaveLength(before);
+  await expect(firstLine(page).locator("input.cases")).toHaveValue(String(current));
+  await visitEveryView(page);
+  expect(problems).toEqual([]);
 });

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--security-->
   <title>Pedido sugerido · datos ficticios</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="maplibre-gl.css">
@@ -22,7 +23,12 @@
     </nav>
   </header>
   <main id="main" aria-live="polite"></main>
-  <footer><span id="saved-where"></span></footer>
+  <footer>
+    <span id="saved-where"></span>
+    <p id="privacy-note" class="hint"></p>
+    <button type="button" id="clear-orders" class="secondary">Borrar mis pedidos guardados</button>
+    <p id="clear-status" class="hint" role="status"></p>
+  </footer>
   <script src="app.js" type="module"></script>
 </body>
 </html>
