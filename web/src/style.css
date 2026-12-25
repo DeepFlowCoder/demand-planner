@@ -55,26 +55,75 @@ tr.detail ol { margin: 4px 0 4px 18px; padding: 0; }
 label.inline { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; }
 .legend span { white-space: nowrap; }
 #legend .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
-/* Seven columns do not fit a panel below ~900 px (the 430 px phone and the 820 px tablet both cut them off),
-   so each order line becomes a stacked block that keeps its column names. */
+/* Seven columns do not fit a panel below ~900 px, so each order line becomes a compact block: name and shelf on the
+   left, the box stepper on the right, amount and "Por qué" under them. */
+.stepper { display: inline-flex; align-items: stretch; }
+.stepper button.step { width: 36px; height: 36px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; padding: 0; }
+.stepper button.step:first-child { border-radius: 8px 0 0 8px; }
+.stepper button.step:last-child { border-radius: 0 8px 8px 0; }
+.stepper input.cases { width: 2.8em; height: 36px; padding: 0 4px; border-radius: 0; text-align: center; font-weight: 700; font-size: 17px; appearance: textfield; -moz-appearance: textfield; }
+.stepper input.cases::-webkit-inner-spin-button, .stepper input.cases::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.out { color: var(--bad); font-weight: 600; font-size: 12px; }
+table.order td.why-cell button { white-space: nowrap; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); }
+.summary .fig { display: grid; align-content: start; gap: 1px; padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
+.summary .fig:first-child { padding-left: 0; border-left: 0; }
+.summary .fig span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.summary .fig b { font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.summary .fig small { font-size: 12px; color: var(--muted); }
+.summary .fig.alert b { color: var(--bad); }
+.more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-top: 0; }
+.bar-text { display: grid; gap: 2px; min-width: 0; text-align: right; }
+.bar .total { font-size: 17px; }
+.bar-text .hint { margin: 0; }
+button.primary { min-height: 44px; }
 @media (max-width: 900px) {
+  .stepper button.step { width: 44px; height: 44px; }
+  .stepper input.cases { height: 44px; }
+  button, select, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 0; gap: 6px; }
+  .tabs button { border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px; text-align: left; min-width: 0; }
+  .tabs .ta { display: block; font-size: 12px; }
+  .tabs .sep { display: none; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); margin-bottom: 0; }
   table.order thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   table.order, table.order tbody { display: block; }
-  table.order tr[data-product] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  table.order tr[data-product] td { border-bottom: 0; padding: 4px 0; min-width: 0; text-align: left; }
-  table.order td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
-  table.order td[data-label="Producto"] { grid-column: 1 / -1; }
-  table.order td[data-label="Tu pedido (cajas)"], table.order td[data-label="Motivo"] { grid-column: span 2; }
-  table.order select { max-width: 100%; }
+  table.order tr[data-product] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.order tr[data-product] td { border-bottom: 0; padding: 1px 0; min-width: 0; text-align: left; }
+  table.order td.prod { grid-column: 1; grid-row: 1; font-weight: 600; }
+  table.order td.prod .range { font-weight: 400; }
+  table.order td.stock { grid-column: 1; grid-row: 2; }
+  table.order td.sugg { grid-column: 1; grid-row: 3; }
+  table.order td.fc { display: none; }
+  table.order td.stock::before, table.order td.sugg::before { content: attr(data-label) ": "; color: var(--muted); }
+  table.order td.sugg .range { display: none; }
+  #supplier-panel { border: 0; padding: 0; margin: 0 0 4px; }
+  table.order td.cases-cell { display: contents; }
+  table.order .stepper { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+  table.order td[data-label="Importe"] { grid-column: 1; grid-row: 4; align-self: center; font-weight: 600; }
+  table.order td.why-cell { grid-column: 2; grid-row: 4; justify-self: end; }
+  table.order td.why-cell button { border: 0; color: var(--accent); text-decoration: underline; padding: 0 4px; }
+  table.order td[data-label="Motivo"] { grid-column: 1 / -1; grid-row: 5; }
+  table.order td[data-label="Motivo"]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+  table.order td[data-label="Motivo"]:has(select:disabled) { display: none; }
+  table.order .cases-cell > div:not(.stepper) { grid-column: 1 / -1; grid-row: 6; }
+  table.order select { width: 100%; max-width: 100%; }
   table.order tr.edited { background: color-mix(in srgb, var(--accent) 8%, transparent); }
   table.order tr.edited td { background: none; }
   table.order tr.detail { display: block; }
   table.order tr.detail[hidden] { display: none; }
   table.order tr.detail td { display: block; }
+  .bar { position: sticky; bottom: 0; z-index: 10; border-radius: 0; margin: 0 -16px -16px; border-width: 1px 0 0; justify-content: space-between; box-shadow: 0 -4px 12px rgb(0 0 0 / .08); }
+  .bar { flex-wrap: nowrap; }
+  .bar-text { text-align: left; flex: 1; }
+  .bar .total { font-size: 15px; }
+  .bar button.primary { min-height: 48px; padding: 0 16px; flex: none; max-width: 46%; }
 }
 @media (max-width: 600px) {
-  table.order tr[data-product] { grid-template-columns: 1fr 1fr; }
-  table.order td[data-label="Tu pedido (cajas)"], table.order td[data-label="Motivo"], table.order td:last-child { grid-column: 1 / -1; }
+  .banner { position: static; }
+  .summary .fig { padding: 0 10px; }
+  .summary .fig b { font-size: 21px; }
 }
 .pilot h2 { font-size: 17px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; max-width: 90ch; text-wrap: balance; }
 .pilot-sub { color: var(--muted); margin: 0 0 14px; font-size: 13px; max-width: 90ch; text-wrap: pretty; }

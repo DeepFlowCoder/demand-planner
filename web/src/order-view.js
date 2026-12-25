@@ -5,7 +5,10 @@ import {
   REASONS, buildLines, checkEdit, draftFrom, isEdited, issues, outcome, savedDocument, serviceLevel,
   shelfWarning, totals, unitsOf,
 } from "./orders.js";
+import { modelName } from "./models.js";
 import { orderKey } from "./storage.js";
+
+const pesos = (n) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 
 const BINDING_TEXT = {
   ninguno: "Sin tope: se pide lo que falta, en cajas completas.",
@@ -37,6 +40,20 @@ function detail(index, line, units) {
   ];
   if (units !== line.suggested) steps.push(`Tu pedido: ${units} piezas (${cajas(units / line.product.case)}).`);
   return h("ol", {}, steps.map((s) => h("li", { text: s })));
+}
+
+// What the manager decides first, before any line: who delivers, what the order costs and what is missing.
+function summaryPanel({ opening, lines, supplierCount, sumTotal }) {
+  const delivering = new Set(lines.filter((l) => l.orderable).map((l) => l.product.supplier)).size;
+  const figure = (label, value, note, cls = "") => h("div", { class: `fig ${cls}`.trim() }, h("span", {}, label), value, h("small", {}, note));
+  const noStock = lines.filter((l) => l.onHand === 0).length;
+  return h("section", { class: "panel summary", "aria-label": "Resumen del pedido" },
+    figure(opening ? "Entregan en la apertura" : "Entregan mañana", h("b", {}, `${delivering} de ${supplierCount}`), "proveedores"),
+    figure("Total", sumTotal, "del pedido"),
+    // A new store has nothing on its shelves yet, so "out of stock" would only repeat the whole catalog.
+    opening
+      ? figure("Por pedir", h("b", {}, String(lines.filter((l) => l.orderable).length)), "productos")
+      : figure("Sin existencia", h("b", { id: "out-count" }, String(noStock)), noStock === 1 ? "producto" : "productos", noStock ? "alert" : ""));
 }
 
 export async function renderOrder({ root, state, index, backend, mode, stale }) {
@@ -90,7 +107,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     h("p", { class: "hint" }, opening
       ? `Primer pedido de ${store.name}, hecho la tarde del ${longDate(date)}, antes de abrir el ${longDate(payload.opens)}. La tienda aún no tiene ventas: el pronóstico sale de las características de su zona (censo y competidores de INEGI).`
       : isLive
-        ? `Último día en vivo (${longDate(date)}): el pronóstico es el ${index.live_forecaster}, con el anaquel que dejó ese día. La página no muestra el resultado de un día en vivo: el pedido se guarda y se puede exportar.`
+        ? `Último día en vivo (${longDate(date)}): el pronóstico es: ${modelName(index.live_forecaster)}, con el anaquel que dejó ese día. La página no muestra el resultado de un día en vivo: el pedido se guarda y se puede exportar.`
         : `Modo repetición: elige un día de las últimas 13 semanas (${first} a ${index.dates.at(-1)}). Después de enviar el pedido se muestra lo que pasó.`));
 
   if (!payload) {
@@ -107,6 +124,8 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
   const body = h("div", { class: "panel", id: "supplier-panel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}` });
   const outcomeBox = h("div", { class: "panel", id: "outcome", hidden: true });
   const totalEl = h("span", { class: "total", id: "total" });
+  const sumTotal = h("b", { id: "sum-total" });
+  const summary = summaryPanel({ opening, lines, supplierCount: index.suppliers.length, sumTotal });
   const statusEl = h("span", { role: "status", id: "status", class: "hint" });
   const issueEl = h("span", { id: "issues", class: "error" });
   const tabButtons = h("div", { class: "tabs", role: "tablist", "aria-label": "Proveedores" });
@@ -115,9 +134,10 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
   const refreshTotals = () => {
     const sums = totals(lines, draft);
     totalEl.textContent = `Total del pedido: ${money(sums.all)}`;
+    sumTotal.textContent = pesos(sums.all);
     for (const supplier of supplierTabs) {
       const button = tabButtons.querySelector(`[data-supplier="${supplier.id}"]`);
-      button.textContent = `${supplier.name} · ${money(sums.bySupplier[supplier.id] || 0)}`;
+      button.replaceChildren(h("span", { class: "tn" }, supplier.name), h("span", { class: "sep" }, " · "), h("span", { class: "ta" }, money(sums.bySupplier[supplier.id] || 0)));
     }
     saveButton.disabled = issues(lines, draft).length > 0;
     sendButton.disabled = saveButton.disabled;
@@ -148,21 +168,31 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     const edit = draft[id];
     const cases = h("input", { class: "cases", type: "number", min: "0", step: "1", inputmode: "numeric",
       "aria-label": `Cajas de ${line.product.name}`, value: edit ? edit.cases : line.suggested / line.product.case, disabled: !line.orderable });
+    // The buttons write into the same input, so typing and tapping share one validation path.
+    const nudge = (n) => () => {
+      const current = Number(cases.value);
+      cases.value = String(Math.max(0, (Number.isInteger(current) ? current : Math.round(current) || 0) + n));
+      cases.dispatchEvent(new Event("input"));
+    };
+    const stepper = h("div", { class: "stepper" },
+      h("button", { type: "button", class: "step", "aria-label": `Una caja menos de ${line.product.name}`, disabled: !line.orderable, onClick: nudge(-1) }, "−"),
+      cases,
+      h("button", { type: "button", class: "step", "aria-label": `Una caja más de ${line.product.name}`, disabled: !line.orderable, onClick: nudge(1) }, "+"));
     const reason = h("select", { "aria-label": `Motivo para ${line.product.name}`, disabled: true },
       h("option", { value: "" }, "Motivo…"), REASONS.map((r) => h("option", { value: r, selected: edit?.reason === r }, r)));
     const message = h("div");
     const amountEl = h("td", { class: "num", "data-label": "Importe" });
     const detailRow = h("tr", { class: "detail", hidden: true });
-    const toggle = h("button", { class: "secondary", type: "button", "aria-expanded": "false", "aria-label": `Cómo se calculó ${line.product.name}`,
-      onClick: () => { detailRow.hidden = !detailRow.hidden; toggle.setAttribute("aria-expanded", String(!detailRow.hidden)); } }, "?");
+    const toggle = h("button", { class: "secondary", type: "button", "aria-expanded": "false", "aria-label": `Por qué ${line.product.name}`,
+      onClick: () => { detailRow.hidden = !detailRow.hidden; toggle.setAttribute("aria-expanded", String(!detailRow.hidden)); } }, "Por qué");
     const row = h("tr", { "data-product": id },
-      h("td", { "data-label": "Producto" }, line.product.name, h("div", { class: "range" }, `${line.product.case} piezas por caja`)),
-      h("td", { class: "num", "data-label": "Pronóstico" }, `${num(line.median)}`, h("div", { class: "range" }, `rango ${num(line.low)}–${num(line.high)}`)),
-      h("td", { class: "num", "data-label": "Anaquel" }, line.onHand + (line.inTransit ? ` (+${line.inTransit} en camino)` : "")),
-      h("td", { class: "num", "data-label": "Sugerido" }, cajas(line.suggested / line.product.case), h("div", { class: "range" }, `${line.suggested} piezas`)),
-      h("td", { "data-label": "Tu pedido (cajas)" }, cases, message),
+      h("td", { class: "prod", "data-label": "Producto" }, line.product.name, !opening && line.onHand === 0 ? h("div", { class: "out" }, "Sin existencia") : null, h("div", { class: "range" }, `${line.product.case} piezas por caja`)),
+      h("td", { class: "num fc", "data-label": "Pronóstico" }, `${num(line.median)}`, h("div", { class: "range" }, `rango ${num(line.low)}–${num(line.high)}`)),
+      h("td", { class: "num stock", "data-label": "Anaquel" }, line.onHand + (line.inTransit ? ` (+${line.inTransit} en camino)` : "")),
+      h("td", { class: "num sugg", "data-label": "Sugerido" }, cajas(line.suggested / line.product.case), h("div", { class: "range" }, `${line.suggested} piezas`)),
+      h("td", { class: "cases-cell", "data-label": "Tu pedido (cajas)" }, stepper, message),
       h("td", { "data-label": "Motivo" }, reason),
-      amountEl, h("td", {}, toggle));
+      amountEl, h("td", { class: "why-cell" }, toggle));
     rowRefs.set(id, { row, cases, reason, message, amount: amountEl, detail: detailRow });
     const touch = () => {
       const value = cases.value === "" ? NaN : Number(cases.value);
@@ -193,7 +223,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
         : `Hoy no se pide a ${supplier.name}: no entrega mañana. Entrega ${supplier.days.map(weekdayName).join(", ")}.`;
     const table = h("table", { class: "order", "aria-label": `Líneas de ${supplier.name}` },
       h("thead", {}, h("tr", {}, h("th", {}, "Producto"), h("th", { class: "num" }, "Pronóstico"), h("th", { class: "num" }, "Anaquel"),
-        h("th", { class: "num" }, "Sugerido"), h("th", {}, "Tu pedido (cajas)"), h("th", {}, "Motivo"), h("th", { class: "num" }, "Importe"), h("th", {}, h("span", { class: "sr-only" }, "Cómo se calculó")))),
+        h("th", { class: "num" }, "Sugerido"), h("th", {}, "Tu pedido (cajas)"), h("th", {}, "Motivo"), h("th", { class: "num" }, "Importe"), h("th", {}, h("span", { class: "sr-only" }, "Por qué")))),
       h("tbody", {}, supplierLines.flatMap(makeRow)));
     body.replaceChildren(h("p", { class: orderable ? "hint" : "notice", text: info }), table);
     supplierLines.forEach(updateRow);
@@ -224,7 +254,7 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
   for (const supplier of supplierTabs) {
     tabButtons.append(h("button", { role: "tab", type: "button", id: `tab-${supplier.id}`, "data-supplier": supplier.id,
       "aria-selected": String(supplier.id === state.tab), "aria-controls": "supplier-panel", tabindex: supplier.id === state.tab ? "0" : "-1",
-      onClick: () => selectTab(supplier.id), onKeydown: moveTab }, supplier.name));
+      onClick: () => selectTab(supplier.id), onKeydown: moveTab }, h("span", { class: "tn" }, supplier.name)));
   }
 
   const persist = async () => {
@@ -264,8 +294,10 @@ export async function renderOrder({ root, state, index, backend, mode, stale }) 
     orderPdf({ store, date, mode, suppliers: supplierTabs, lines, draft }).save(`pedido_${store.id}_${dayKey || "apertura"}.pdf`);
   } }, "Exportar PDF");
 
-  root.replaceChildren(controls, h("div", { class: "panel" }, tabButtons, body,
-    h("div", { class: "bar" }, totalEl, h("span", {}, csvButton, " ", pdfButton, " ", saveButton, " ", sendButton)), statusEl, issueEl), outcomeBox);
+  // The bar is the last child of main so it can stay at the foot of the screen on a phone for the whole order.
+  root.replaceChildren(summary, controls, h("div", { class: "panel" }, tabButtons, body,
+    h("div", { class: "more" }, csvButton, pdfButton, saveButton)), outcomeBox,
+    h("div", { class: "bar" }, h("div", { class: "bar-text" }, totalEl, statusEl, issueEl), sendButton));
   renderTab();
   if (saved && !opening) statusEl.textContent = `Pedido guardado antes. ${backend.label}.`;
 }

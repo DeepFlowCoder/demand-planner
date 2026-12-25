@@ -1,5 +1,6 @@
 import { loadLive } from "./data.js";
 import { h, longDate } from "./dom.js";
+import { modelName } from "./models.js";
 import { intervalChart, seriesChart } from "./pilot-chart.js";
 
 const pesos = (n) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -71,7 +72,7 @@ export async function renderPilot({ root, index, stale }) {
   const armRows = ["pilot", "control"].map((arm) => h("tr", {}, h("td", {}, arm === "pilot" ? "Piloto (pide lo sugerido)" : "Control (regla del gerente)"),
     COSTS.map(([key, label]) => cell(label, pesos(perStoreDay(days, arm, key, arm === "pilot" ? n : pilot.arms.control.length)), "num"))));
   const comparison = (record.comparison || []).map((c) => h("tr", {},
-    h("td", {}, c.challenger), cell("Error frente al campeón", errorGap(c.saving), "num"), cell("Intervalo de 95%", errorRange(c.ci95), "num"),
+    h("td", {}, modelName(c.challenger)), cell("Error frente al campeón", errorGap(c.saving), "num"), cell("Intervalo de 95%", errorRange(c.ci95), "num"),
     cell("Tiendas donde acierta más", `${c.stores_better} de ${pilot.arms.pilot.length * 2}`, "num"), cell("Resultado", c.wins ? "Gana" : "No alcanza")));
 
   root.replaceChildren(
@@ -101,11 +102,11 @@ export async function renderPilot({ root, index, stale }) {
         h("tbody", {}, armRows)),
       h("p", { class: "hint" }, `${n} tiendas por grupo, asignadas con semilla fija y estratificadas por alcaldía y tamaño.`)),
     h("section", { class: "panel pilot" },
-      h("h2", {}, `Pronóstico campeón: ${record.champion}`),
-      h("p", { class: "pilot-sub" }, `Cada noche se califica el pronóstico de ayer de cada método sin llave. El campeón cambia solo si otro gana con intervalo pareado de 95% sobre las mismas tiendas. El pedido de ${longDate(index.live_date ?? last)} usa el campeón; las tiendas piloto piden con ${record.forecaster}, que no cambia durante el piloto.`),
+      h("h2", {}, `Pronóstico campeón: ${modelName(record.champion)}`),
+      h("p", { class: "pilot-sub" }, `Cada noche se califica el pronóstico de ayer de cada método sin llave. El campeón cambia solo si otro gana con intervalo pareado de 95% sobre las mismas tiendas. El pedido de ${longDate(index.live_date ?? last)} usa el campeón; las tiendas piloto piden con ${modelName(record.forecaster)}, que no cambia durante el piloto.`),
       comparison.length
         ? [h("table", { "aria-label": "Retadores del campeón" }, h("thead", {}, h("tr", {}, h("th", {}, "Retador"), h("th", { class: "num" }, "Error frente al campeón"), h("th", { class: "num" }, "Intervalo de 95%"), h("th", { class: "num" }, "Tiendas donde acierta más"), h("th", {}, "Resultado"))), h("tbody", {}, comparison)),
           h("p", { class: "hint" }, "Pesos de error del pronóstico, sumados sobre las mismas tiendas. «Más» quiere decir que el retador se equivoca más que el campeón, es decir, que es peor; «menos», que es mejor.")]
         : null,
-      record.switches?.length ? h("p", { class: "hint" }, `Cambios de campeón: ${record.switches.map((s) => `${dayMonth(s.date)}, de ${s.from} a ${s.to}`).join("; ")}.`) : null));
+      record.switches?.length ? h("p", { class: "hint" }, `Cambios de campeón: ${record.switches.map((s) => `${dayMonth(s.date)}, de ${modelName(s.from)} a ${modelName(s.to)}`).join("; ")}.`) : null));
 }

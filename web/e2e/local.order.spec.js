@@ -36,7 +36,7 @@ test("a manager repeats a day, edits a line with a reason, exports and sees what
   expect(parse(newTotal) - parse(wasTotal)).toBeCloseTo(2 * product.case * product.cost, 2);
 
   // The breakdown explains every number.
-  await row.getByRole("button", { name: /Cómo se calculó/ }).click();
+  await row.getByRole("button", { name: /^Por qué/ }).click();
   await expect(page.locator("tr.detail:not([hidden])")).toContainText("Más exhibición mínima 1");
   await expect(page.locator("tr.detail:not([hidden])")).toContainText(
     `nivel de servicio de este producto (${Math.round(product.level * 100)} de cada 100 días`,
@@ -99,7 +99,7 @@ test("a supplier that does not deliver tomorrow is not ordered", async ({ page }
   await page.getByRole("tab", { name: /Bebidas/ }).click();
   await expect(page.locator(".notice").first()).toContainText("Hoy no se pide a Bebidas Ficticias");
   await expect(page.locator("input.cases").first()).toBeDisabled();
-  await page.locator("tbody tr[data-product]").first().getByRole("button", { name: /Cómo se calculó/ }).click();
+  await page.locator("tbody tr[data-product]").first().getByRole("button", { name: /^Por qué/ }).click();
   await expect(page.locator("tr.detail:not([hidden])")).toContainText("hasta su siguiente entrega programada");
   await expect(page.locator("tr.detail:not([hidden])")).not.toContainText("después de la que llega mañana");
 });
@@ -172,6 +172,8 @@ for (const width of [430, 820]) {
   test(`the order lines stay inside their panel at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openOrder(page);
+    // The reason selector shows only once a line is changed (DEP-20 pedido-telefono), so the line is changed first.
+    await firstLine(page).getByRole("button", { name: /^Una caja más/ }).click();
     const outside = await page.evaluate(() => {
       const panel = document.querySelector("tbody tr[data-product]").closest(".panel").getBoundingClientRect();
       return [...document.querySelectorAll("tbody tr[data-product] :is(td, input, select)")]
