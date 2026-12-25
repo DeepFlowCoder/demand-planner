@@ -24,8 +24,8 @@ bench = [
     "mlflow-skinny>=3,<4",
     "sqlalchemy>=2,<3",
 ]
-foundation = ["chronos-forecasting>=2.2,<3", "timesfm[torch]>=2.0,<4"]
-mcp = ["mcp>=1.2,<2"]
+foundation = ["chronos-forecasting>=2.2,<4", "timesfm[torch]>=2.0,<4"]
+mcp = ["mcp>=1.2,<3"]
 sandbox = ["google-cloud-bigquery>=3.30,<4"]
 # Geostatistics: first order of new stores, effect recovery, Moran's I and LISA.
 spatial = [
