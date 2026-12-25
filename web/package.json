@@ -24,5 +24,10 @@
     "@playwright/test": "1.65.2",
     "esbuild": "0.28.2",
     "firebase-tools": "15.40.0"
+  },
+  "overrides": {
+    "glob": {
+      "minimatch": "^11.0.23"
+    }
   }
 }

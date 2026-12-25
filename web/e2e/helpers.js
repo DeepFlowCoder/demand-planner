@@ -3,10 +3,13 @@ import { readFileSync } from "node:fs";
 export const DAY = "2026-11-16"; // a Monday: the snack supplier (BOT) delivers Tuesday, so it can be ordered
 export const STORE = "S001";
 
+// The address names the store and the day, so the page renders them once. Choosing them in the form renders
+// the default store and day first, and until the chosen render finishes the first row still belongs to the default.
+// Going through about:blank makes every call a real page load: an address that differs from the current one only
+// by its hash would not reload the page, so a "reload" check would read the old page's state.
 export async function openOrder(page) {
-  await page.goto("/");
-  await page.locator("#store").selectOption(STORE);
-  await page.locator("#day").fill(DAY);
+  await page.goto("about:blank");
+  await page.goto(`/#pedido/${STORE}/${DAY}`);
   await page.getByRole("tab", { name: /Botanas/ }).click();
   await page.locator("tbody tr[data-product]").first().waitFor();
 }
