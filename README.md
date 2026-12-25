@@ -89,7 +89,7 @@ Day-by-day replay of 176 days on a sample of 1,000 series (product by store) fro
 | Ordering rule | Lost sales | Waste | Inventory cost | Total | 95% interval of the total |
 | --- | ---: | ---: | ---: | ---: | --- |
 | The manager orders last week's amounts | $783,286 | $102,225 | $24,277 | $909,788 | $768,551 to $1,068,334 |
-| Tool's forecast (LightGBM, quantiles) | $494,614 | $87,303 | $38,897 | $620,815 | $501,070 to $755,848 |
+| Tool's forecast (LightGBM before decision 008, quantiles) | $494,614 | $87,303 | $38,897 | $620,815 | $501,070 to $755,848 |
 | Reference: true demand known | $436,644 | $25,320 | $23,761 | $485,725 | $376,241 to $611,593 |
 
 **Saving:** $288,973 in the sample and over these 176 days, 32% of the manager's cost. Knowing the true demand would save about $424,063, the ceiling of what a forecast can improve. Comparing the two rules store by store with the same resamples, the 95% interval of the saving is $258,626 to $322,144 and excludes zero: the tool costs less in 94 of 94 stores.
@@ -109,12 +109,12 @@ With perfect demand the order still loses $436,644 of sales, because `suggest_or
 | Split each store's shelf space by margin and demand | -$14,993 | -$58,745 to $31,917 | 33 of 94 | -$17,340 | -4.0% | not separable from no change |
 | One extra delivery day for each supplier that does not deliver daily | $284,124 | $221,048 to $354,795 | 94 of 94 | $282,259 | 64.6% | helps |
 | Shelf times 1.5 (reference) | $337,004 | $258,639 to $424,516 | 89 of 94 | $339,854 | 77.8% | helps |
-| **With the tool's forecast (LightGBM)** | | | | | | |
+| **With the tool's forecast (LightGBM before decision 008)** | | | | | | |
 | Split each store's shelf space by margin and demand | -$26,203 | -$66,142 to $17,275 | 30 of 94 | -$30,332 | -6.9% | not separable from no change |
 | One extra delivery day for each supplier that does not deliver daily | $251,007 | $199,683 to $307,826 | 94 of 94 | $250,453 | 57.4% | helps |
 | Shelf times 1.5 (reference) | $320,103 | $243,755 to $404,772 | 78 of 94 | $333,883 | 76.5% | helps |
 
-They do not help: split each store's shelf space by margin and demand with perfect demand; split each store's shelf space by margin and demand with the tool's forecast (LightGBM). Their best estimate is a higher cost, not a saving.
+They do not help: split each store's shelf space by margin and demand with perfect demand; split each store's shelf space by margin and demand with the tool's forecast (LightGBM before decision 008). Their best estimate is a higher cost, not a saving.
 
 The extra day is added at the midpoint of each supplier's longest gap between deliveries (ALM Saturday, BOT Sunday, REF Saturday); it was fixed with the calendar, before seeing which one works best. Space is shared by unit margin, using the observed sales of the previous 84 days, in full cases, with at least one case per product: 40,406 units in total against 40,422. Savings are measured on the total (lost sales, waste and inventory) and, separately, on lost sales. Removing the shelf-life limit was not tested. None of the three changes is part of the product: the tool's values do not change.
 <!-- /case:anaquel -->
@@ -129,7 +129,7 @@ The p10-to-p90 range the manager sees should contain 80% of the true sales; acro
 
 The benchmark decides with paired differences, store by store; see [the decision](docs/decisions/006-comparaciones-pareadas.md)
 (in Spanish). The tool uses LightGBM in the chain, trained on sales with the stockout days raised to an estimate of the demand the
-shelf cut off ([decision 008](docs/decisions/008-demanda-censurada.md), in Spanish; the forecasts table above and the shelf table score the plain
+shelf cut off ([decision 008](docs/decisions/008-demanda-censurada.md), in Spanish; the costs table ("What each ordering rule costs") and the shelf table score the plain
 LightGBM of decision 006) (the nightly run, the replay of the manager page and the service
 levels; the last live day uses the night's champion, which the Piloto view shows) and AutoETS with single-store CSV
 files, because they are the cheapest that clearly beat last week's amount for the same weekday, run without keys on one

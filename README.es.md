@@ -86,7 +86,7 @@ Repetición día por día de 176 días en una muestra de 1,000 series (producto 
 | Regla de pedido | Ventas perdidas | Merma | Costo de inventario | Total | Intervalo 95% del total |
 | --- | ---: | ---: | ---: | ---: | --- |
 | El gerente pide lo de la semana pasada | $783,286 | $102,225 | $24,277 | $909,788 | $768,551 a $1,068,334 |
-| Pronóstico de la herramienta (LightGBM, cuantiles) | $494,614 | $87,303 | $38,897 | $620,815 | $501,070 a $755,848 |
+| Pronóstico de la herramienta (LightGBM antes de la decisión 008, cuantiles) | $494,614 | $87,303 | $38,897 | $620,815 | $501,070 a $755,848 |
 | Referencia: demanda verdadera conocida | $436,644 | $25,320 | $23,761 | $485,725 | $376,241 a $611,593 |
 
 **Ahorro:** $288,973 en la muestra y en estos 176 días, 32% del costo del gerente. Conocer la demanda verdadera ahorraría cerca de $424,063, el techo de lo que puede mejorar un pronóstico. Comparando las dos reglas tienda por tienda con los mismos remuestreos, el intervalo de 95% del ahorro es $258,626 a $322,144 y excluye el cero: la herramienta cuesta menos en 94 de 94 tiendas.
@@ -106,12 +106,12 @@ Con demanda perfecta el pedido sigue perdiendo $436,644 de ventas, porque `sugge
 | Repartir el mismo espacio de cada tienda por margen y demanda | -$14,993 | -$58,745 a $31,917 | 33 de 94 | -$17,340 | -4.0% | no se distingue de no hacer nada |
 | Un día de entrega más por proveedor que no entrega a diario | $284,124 | $221,048 a $354,795 | 94 de 94 | $282,259 | 64.6% | ayuda |
 | Anaquel por 1.5 (referencia) | $337,004 | $258,639 a $424,516 | 89 de 94 | $339,854 | 77.8% | ayuda |
-| **Con el pronóstico de la herramienta (LightGBM)** | | | | | | |
+| **Con el pronóstico de la herramienta (LightGBM antes de la decisión 008)** | | | | | | |
 | Repartir el mismo espacio de cada tienda por margen y demanda | -$26,203 | -$66,142 a $17,275 | 30 de 94 | -$30,332 | -6.9% | no se distingue de no hacer nada |
 | Un día de entrega más por proveedor que no entrega a diario | $251,007 | $199,683 a $307,826 | 94 de 94 | $250,453 | 57.4% | ayuda |
 | Anaquel por 1.5 (referencia) | $320,103 | $243,755 a $404,772 | 78 de 94 | $333,883 | 76.5% | ayuda |
 
-No ayudan: repartir el mismo espacio de cada tienda por margen y demanda con demanda perfecta; repartir el mismo espacio de cada tienda por margen y demanda con el pronóstico de la herramienta (lightgbm). Su mejor estimación es un costo mayor, no un ahorro.
+No ayudan: repartir el mismo espacio de cada tienda por margen y demanda con demanda perfecta; repartir el mismo espacio de cada tienda por margen y demanda con el pronóstico de la herramienta (LightGBM antes de la decisión 008). Su mejor estimación es un costo mayor, no un ahorro.
 
 El día que se agrega parte a la mitad el mayor hueco entre entregas de cada proveedor (ALM sábado, BOT domingo, REF sábado); se fijó con el calendario, antes de ver cuál conviene. El espacio se reparte con las ventas observadas de los 84 días previos por el margen unitario, en cajas completas, con al menos una caja por producto: 40,406 unidades en total contra 40,422. Los ahorros se miden en el total (ventas perdidas, merma e inventario) y, aparte, en ventas perdidas. No se probó quitar el límite por caducidad. Ninguno de los tres cambios es parte del producto: los valores de la herramienta no cambian.
 <!-- /case:anaquel -->
@@ -126,7 +126,7 @@ El rango p10 a p90 que ve el gerente debería contener 80% de las ventas verdade
 
 El banco de pruebas decide con diferencias pareadas, tienda por tienda; ver
 [la decisión](docs/decisions/006-comparaciones-pareadas.md). La herramienta usa LightGBM en la cadena, entrenado con las ventas en las que los días con faltante se sustituyen por una
-estimación de la demanda que el anaquel cortó ([decisión 008](docs/decisions/008-demanda-censurada.md); la tabla de pronósticos de arriba y la del anaquel califican
+estimación de la demanda que el anaquel cortó ([decisión 008](docs/decisions/008-demanda-censurada.md); la tabla «Lo que cuesta cada regla de pedido» y la del anaquel califican
 el LightGBM sin corregir de la decisión 006) (corrida
 nocturna, repetición de la página del gerente y niveles de servicio; el último día en vivo usa el campeón de la
 noche, que muestra la vista Piloto) y AutoETS con los CSV de una sola tienda, porque son los más

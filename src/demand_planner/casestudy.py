@@ -176,7 +176,10 @@ def whatifs(lang: str) -> str:
             "extra-delivery-day": "One extra delivery day for each supplier that does not deliver daily",
             "capacity-x1.5": "Shelf times 1.5 (reference)",
         }
-        names = {"perfect-demand": "With perfect demand", TOOL: "With the tool's forecast (LightGBM before decision 008)"}
+        names = {
+            "perfect-demand": "With perfect demand",
+            TOOL: "With the tool's forecast (LightGBM before decision 008)",
+        }
         short = {"perfect-demand": "perfect demand", TOOL: "the tool's forecast (LightGBM before decision 008)"}
     else:
         labels = {
@@ -184,8 +187,14 @@ def whatifs(lang: str) -> str:
             "extra-delivery-day": "Un día de entrega más por proveedor que no entrega a diario",
             "capacity-x1.5": "Anaquel por 1.5 (referencia)",
         }
-        names = {"perfect-demand": "Con demanda perfecta", TOOL: "Con el pronóstico de la herramienta (LightGBM antes de la decisión 008)"}
-        short = {"perfect-demand": "demanda perfecta", TOOL: "el pronóstico de la herramienta (lightgbm)"}
+        names = {
+            "perfect-demand": "Con demanda perfecta",
+            TOOL: "Con el pronóstico de la herramienta (LightGBM antes de la decisión 008)",
+        }
+        short = {
+            "perfect-demand": "demanda perfecta",
+            TOOL: "el pronóstico de la herramienta (LightGBM antes de la decisión 008)",
+        }
     if lang == "en":
         intro = (
             f"With perfect demand the order still loses {mxn(remaining)} of sales, because `suggest_order` does not "
