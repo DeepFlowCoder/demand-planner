@@ -9,7 +9,7 @@ It is kept short on purpose - every line here is paid on every session.
 - Generating data (`make data`) rewrites the tracked `data/truth/zone_effects.csv`. Unless the change is meant to alter it, run `git checkout data/truth/zone_effects.csv` before you commit.
 - Pre-push checks (lint, tests, `casestudy --check`) count only at the exact commit you push: run them after the final commit, and rerun them after any later commit, even a comment-only one.
 - `README.md` and `README.es.md` are generated from `results/` by `make readme`, and CI fails `make readme-check` when they are stale. After you change `src/demand_planner/casestudy.py` or `results/*.json`, regenerate both and check them before you commit.
-- Web e2e: follow `make tool-e2e` / the `test:e2e:*` scripts in `web/package.json`. `--project` takes only `local` or `firebase`, never a spec name or path; to run one spec, pass its file after `--`, e.g. `npm run test:e2e:local -- e2e/local.ux.spec.js`. Stop any server left on port 4173 before you rerun.
+- Web e2e: follow `make tool-e2e` / the `test:e2e:*` scripts in `web/package.json`. `--project` takes only `local` or `firebase`, never a spec name or path; to run one spec, pass its file after `--`, e.g. `npm run test:e2e:local -- --workers=1 e2e/local.ux.spec.js`. Stop any server left on port 4173 before you rerun.
 
 ## Maintaining this file
 
