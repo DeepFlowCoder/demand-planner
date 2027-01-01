@@ -16,14 +16,14 @@
   "dependencies": {
     "firebase": "13.5.1",
     "jspdf": "4.2.1",
-    "maplibre-gl": "6.21.0"
+    "maplibre-gl": "6.23.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@firebase/rules-unit-testing": "6.0.0",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
-    "firebase-tools": "15.40.0"
+    "firebase-tools": "16.0.1"
   },
   "overrides": {
     "glob": {
